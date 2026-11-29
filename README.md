@@ -4,7 +4,7 @@ QuickShot 是一款轻量级、功能强大的屏幕截图与录制工具，基�
 
 当前版本 **v0.1.9.3**，可从 [GitHub Releases](https://github.com/ChiangyangNPU/quick-shot/releases) 下载最新版本。
 
-![Version](https://img.shields.io/badge/version-v0.1.9.3-blue) ![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux%20%28GIF%20recording%20only%29-lightgrey) ![Qt](https://img.shields.io/badge/Qt-6.10.2-41CD52)
+![Version](https://img.shields.io/badge/version-v0.2.0-blue) ![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux%20%28GIF%20recording%20only%29-lightgrey) ![Qt](https://img.shields.io/badge/Qt-6.10.2-41CD52)
 
 ## 📚 目录
 

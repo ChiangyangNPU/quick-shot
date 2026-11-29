@@ -4,7 +4,7 @@ QuickShot is a lightweight, powerful screen capture and recording tool developed
 
 Current version: **v0.1.9.3** — download the latest release from [GitHub Releases](https://github.com/ChiangyangNPU/quick-shot/releases).
 
-![Version](https://img.shields.io/badge/version-v0.1.9.3-blue) ![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux%20%28GIF%20recording%20only%29-lightgrey) ![Qt](https://img.shields.io/badge/Qt-6.10.2-41CD52)
+![Version](https://img.shields.io/badge/version-v0.2.0-blue) ![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux%20%28GIF%20recording%20only%29-lightgrey) ![Qt](https://img.shields.io/badge/Qt-6.10.2-41CD52)
 
 ## 📚 Table of Contents
 
