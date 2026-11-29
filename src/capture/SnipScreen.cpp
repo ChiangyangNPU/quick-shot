@@ -498,9 +498,6 @@ void SnipScreen::startCapture(bool recording) {
     // 设置选区坐标系：选区使用物理像素坐标
     m_selector->setCoordinate(m_virtualGeometry);
 
-    // 提供选区取色放大镜的取色源（colorPicker/enabled 关闭时为空源）
-    updateSelectorColorSource();
-
     // 根据模式设置边框颜色
     updateBorderColor();
 
@@ -508,6 +505,11 @@ void SnipScreen::startCapture(bool recording) {
     // 抓取整个虚拟桌面的截图（macOS 已在上面调用过）
     grabVirtualDesktop();
 #endif
+
+    // 提供选区取色放大镜的取色源（colorPicker/enabled 关闭时为空源）。
+    // 必须在 grabVirtualDesktop() 之后调用：exit() 已清空 m_background，
+    // Windows 在此才抓背景，提前调用会把空源喂给放大镜导致其永不显示
+    updateSelectorColorSource();
 
     // 启动选区交互
     m_selector->start();
@@ -1650,6 +1652,8 @@ void SnipScreen::onRefresh() {
     hide();
 
     grabVirtualDesktop();
+    // 背景重抓后同步取色放大镜的取色源，避免放大镜继续采样旧背景
+    updateSelectorColorSource();
 
     show();
     raise();

@@ -11,6 +11,7 @@
 #include <QKeyEvent>
 #include <QLabel>
 #include <QMouseEvent>
+#include <QPainter>
 #include <QTimer>
 #include <QWheelEvent>
 
@@ -152,6 +153,25 @@ ColorPickerOverlay::ColorPickerOverlay(const QPixmap &snapshot, const QRect &glo
     m_screenWatchTimer.setInterval(30);
     connect(&m_screenWatchTimer, &QTimer::timeout, this, &ColorPickerOverlay::checkScreenSwitch);
     m_screenWatchTimer.start();
+#endif
+}
+
+/**
+ * @brief 绘制全窗口隐形底色（仅 Windows）
+ *
+ * Windows 的 WA_TranslucentBackground 窗口经 UpdateLayeredWindow 呈现，
+ * 系统按像素 alpha 做命中测试：alpha=0 的区域鼠标消息穿透到下层应用。
+ * 本窗口除放大镜外完全透明，若无任何绘制则整窗不可命中——放大镜
+ * 无法跟随光标移动，左键复制/右键退出也会落到下层应用上。
+ * 故铺一层 alpha=1 的底色（1/255 不透明度，肉眼不可见），使全窗口
+ * 恢复"除放大镜外透明、模态接收鼠标"的既定行为。macOS 按窗口形状
+ * 命中测试，无此问题，不绘制。
+ * @author chiangyang
+ */
+void ColorPickerOverlay::paintEvent(QPaintEvent *) {
+#ifdef Q_OS_WIN
+    QPainter painter(this);
+    painter.fillRect(rect(), QColor(0, 0, 0, 1));
 #endif
 }
 
