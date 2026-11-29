@@ -70,7 +70,7 @@ The first time you open QuickShot to take a **screenshot or record the screen**,
 
 ### 1. Smart Capture
 
-* **Global Shortcuts**: Defaults are `Alt + Q` capture, `Alt + S` record, `Alt + H` history, `Alt + P` pin clipboard, `Alt + Shift + F` fullscreen capture, `Alt + Shift + W` active window capture, `Alt + Shift + S` record pause/resume, `Alt + Shift + Q` record stop, `Alt + Shift + P` toggle all pins — all customizable in Settings.
+* **Global Shortcuts**: Defaults are `Alt + Q` capture, `Alt + S` record, `Alt + H` history, `Alt + P` pin clipboard, `Alt + Shift + F` fullscreen capture, `Alt + Shift + W` active window capture, `Alt + Shift + S` record pause/resume, `Alt + Shift + Q` record stop, `Alt + Shift + P` toggle all pins, `Alt + C` color picker — all customizable in Settings.
 * **Auto Window Detection**: Automatically detects and highlights window areas when hovering over software windows; click to select quickly.
 * **Display/Fullscreen Switching**: Supports rectangular area, window, display, and desktop capture modes; use the mouse wheel to quickly switch snapping levels.
 * **Free Rectangular Selection**: Drag to create rectangular screenshot areas of any size.
@@ -96,7 +96,16 @@ Once a screenshot area is selected, the bottom toolbar provides rich editing fun
 * **Move Selection**: Click and drag inside the selection area to move the entire screenshot area.
 * **Locked Annotation Mode**: Selecting an annotation tool locks the selection area for focused annotation.
 
-### 4. 📝 OCR Text Recognition
+### 4. 🎨 Color Picker
+
+* **Standalone hotkey picking**: Launch anywhere with the global hotkey `Alt + C` (no capture flow needed); a magnifier follows the cursor showing the picked pixel's color, coordinates and pixel grid; click to copy the color, `Esc`/right-click to exit, press the hotkey again to close.
+* **In-capture picking**: During the snapping/dragging phase of a capture selection the magnifier follows automatically (pixels come from the frozen screenshot); press `C` to copy the current color.
+* **Three formats**: HEX / RGB / HSL cycled by wheel or `Tab` (`Shift + wheel` inside a capture); the format is remembered globally.
+* **Copied toast**: After copying, a "Copied #XXXXXX" toast appears near the cursor for about 1.2s.
+* **Toggleable**: The in-capture color magnifier can be disabled in "Settings → General".
+* See the [Color Picker Technical Doc](docs/color-picker.md) for details.
+
+### 5. 📝 OCR Text Recognition
 
 * **One-click Recognition**: Click the "Text Recognition" button on the toolbar to recognize text in the screenshot area.
 * **Multi-language Support**: Supports Chinese + English, English, Japanese, Korean, and multilingual mixed text.
@@ -105,7 +114,7 @@ Once a screenshot area is selected, the bottom toolbar provides rich editing fun
 * **Multiple Entry Points**: OCR is also available during screen recording and from the pin window right-click menu.
 * **Background Execution**: Recognition runs asynchronously in a background thread without blocking the UI.
 
-### 5. 🌐 Text Translation
+### 6. 🌐 Text Translation
 
 QuickShot provides two translation forms based on OCR results, translating recognized text into the target language with support for 4 translation engines.
 
@@ -129,7 +138,7 @@ QuickShot provides two translation forms based on OCR results, translating recog
 
 > **Privacy Protection**: A dialog appears on first translation use explaining that text will be sent to third-party services, with a "Don't ask again" option. All Keys / URLs are entered by the user in Settings; the software does not embed any credentials, and API Keys are stored encrypted (Windows DPAPI / macOS Keychain). See [Translation Feature Technical Doc](docs/translation-design.md) for details.
 
-### 6. 📌 Pin to Desktop
+### 7. 📌 Pin to Desktop
 
 * **Pin**: Click the "Pin" button on the toolbar to pin the current screenshot (including annotations) to the desktop; it stays on top by default, can be dragged to move and resized from its edges (no quality loss on High DPI), and closes on double-click.
 * **Wheel Zoom**: Supports mouse wheel zoom, with annotations and mosaic strokes scaling synchronously.
@@ -139,7 +148,7 @@ QuickShot provides two translation forms based on OCR results, translating recog
 * **Alt+P Clipboard History Pagination**: The first press shows the latest screenshot centered on the current mouse screen; subsequent presses cycle older screenshots in reverse chronological order (each window offset by (24,24) and clamped to screen bounds), wrapping back to the newest after the oldest.
 * **Toggle All Pins**: `Alt + Shift + P` hides/shows all pinned windows.
 
-### 7. 📹 Screen Recording
+### 8. 📹 Screen Recording
 
 * **Global Shortcut**: Default is `Alt + S` to start recording (customizable in Settings).
 * **Area/Window Recording**: Record any rectangular area or a specific window directly.
@@ -153,7 +162,7 @@ QuickShot provides two translation forms based on OCR results, translating recog
 * **Others**: Customizable save directory and real-time recording duration display.
 * **macOS Support**: Built on ScreenCaptureKit, requires macOS 13+ (Ventura), supports Retina high-resolution recording.
 
-### 8. 📋 History Feature
+### 9. 📋 History Feature
 
 * **Global Shortcut**: Default is `Alt + H` to open the history window (customizable in Settings).
 * **Screenshot History**: Automatically records all screenshots (including saved and copied ones) with thumbnails for quick browsing.
@@ -165,19 +174,19 @@ QuickShot provides two translation forms based on OCR results, translating recog
 * **Real-time Refresh**: New records appear automatically while the history window is open.
 * **Local Storage**: All history is stored only in a local SQLite database, never uploaded to any server.
 
-### 9. ⚙️ Settings Center
+### 10. ⚙️ Settings Center
 
 Right-click the system tray icon to access "Settings". **Seven tabs in order: General → Shortcuts → Style → Translate → History → Desktop Pet → About**.
 
-* **General**: UI language (Simplified Chinese / English / Japanese / Korean / Traditional Chinese HK & TW), auto-start on boot, screenshot and recording save directories, log and config file management, OCR recognition language, GPU acceleration.
-* **Shortcuts**: 9 customizable global hotkeys, with annotation tool, annotation operation and pin shortcuts grouped and displayed; changes take effect immediately.
+* **General**: UI language (Simplified Chinese / English / Japanese / Korean / Traditional Chinese HK & TW), auto-start on boot, screenshot and recording save directories, log and config file management, OCR recognition language, GPU acceleration, and the in-capture color magnifier toggle.
+* **Shortcuts**: 10 customizable global hotkeys, with annotation tool, annotation operation and pin shortcuts grouped and displayed; changes take effect immediately.
 * **Style**: One-click light/dark theme switching (the dark theme is HUD-style and applies to the whole app UI); customize 20+ UI colors, button display mode (text/icon), and sub-toolbar/control-bar colors.
 * **Translate**: Select the translation engine, target language (English by default), fill in the engine's API Key / URL, and toggle the translation feature and first-use privacy prompt; the target language can also be switched directly from the translation result window's title bar.
 * **History**: Toggle screenshot/clipboard history, set retention (7/30/90/180/365 days) and max record count (500/1000/2000/5000), clean expired records, clear all history, view storage usage.
 * **Desktop Pet**: Enable the pet, built-in and custom looks, accessories, clothesline trigger, todo reminder, scheduled web push, pomodoro and doze durations, system status monitoring, festival surprise and birthday, reset pet position.
 * **About**: Version information and the GitHub repository link.
 
-### 10. 🐾 Desktop Pet
+### 11. 🐾 Desktop Pet
 
 * **Appearance**: 16 code-drawn styles (classic: cat/panda/penguin/frog; 12 zodiac animals) plus 2 image-based special styles (Whale Girl / Whale Girl 2), with 7 accessories; local PNG/JPG/WebP/GIF files can be imported as a custom look. All settings persist and are restored on relaunch.
 * **Interaction**: A frameless, transparent, always-on-top window resident on the desktop (draggable); blinks randomly while idle, opens its mouth and bounces while chewing, bounces when head-patted by double-click, dozes off after a long idle period and wakes on any interaction.
@@ -273,6 +282,7 @@ The script generates `QuickShot-Release-v{version}.dmg` under `deploy/mac/` (inc
 * [Desktop Pet Companion](docs/pet-companion-plan.md): todos / pomodoro / dozing / system status / festival surprises.
 * [Translation Feature](docs/translation-design.md): translation engine abstraction and batch-translation flow.
 * [Shortcuts](docs/shortcuts.md): global hotkeys and annotation/pin shortcuts.
+* [Color Picker](docs/color-picker.md): picker interaction, implementation and configuration.
 * [Windows Recording](docs/recording-windows.md): Windows recording implementation details.
 * [macOS Recording](docs/recording-macos.md): macOS ScreenCaptureKit recording implementation.
 * [Windows Build Guide](docs/build-windows.md): Windows environment setup and common issues.

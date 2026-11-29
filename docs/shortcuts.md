@@ -30,10 +30,12 @@ QuickShot 的快捷键系统分为四大类，与「设置 → 快捷键」选�
 | 录屏暂停/恢复 | `Alt+Shift+S` | `shortcut_recordpause` | `RecordPause` | 录制中暂停 / 恢复（非录制状态无效） |
 | 录屏停止 | `Alt+Shift+Q` | `shortcut_recordstop` | `RecordStop` | 停止录屏并保留视频文件（非录制状态无效） |
 | 隐藏/显示所有贴图 | `Alt+Shift+P` | `shortcut_togglepins` | `TogglePins` | 一键隐藏所有 PinWindow，再次按下恢复显示 |
+| 取色 | `Alt+C` | `shortcut_colorpicker` | `ColorPicker` | 启动独立屏幕取色器：放大镜跟随光标显示像素颜色与坐标，单击复制（滚轮/Tab 切换 HEX/RGB/HSL），Esc/右键退出；再次按下关闭（详见 [屏幕取色功能技术文档](color-picker.md)） |
 
 ### 1.2 快捷键命名约定
 
 - **`Alt+` 前缀**：基础截图/录屏操作，高频使用，单键组合便于盲按。
+- **`Alt+C`**：屏幕取色（Color 首字母），与基础操作同层级的单键组合，避免与 `Alt+Q/S/P` 语义混淆。
 - **`Alt+Shift+` 前缀**：进阶操作（全屏/活动窗口/录屏控制/贴图显隐），与基础操作形成「基础 + Shift = 控制」的语义分组。
   - `Alt+Shift+F/W` 用 Shift 避开浏览器 / Office 的 `Alt+F` / `Alt+W` 菜单激活冲突。
   - `Alt+Shift+S/Q` 与录屏 `Alt+S` / 截图 `Alt+Q` 形成「基础触发 + Shift 控制」的成对关系。
@@ -62,6 +64,7 @@ static const ShortcutConfigItem kShortcutConfigs[] = {
     { ShortcutType::RecordPause,  "shortcut_recordpause",  "Alt+Shift+S",  "tray.recordpause", "Record Pause/Resume",    "shortcut.recordpause.label",  "Record Pause/Resume" },
     { ShortcutType::RecordStop,   "shortcut_recordstop",   "Alt+Shift+Q",  "tray.recordstop",  "Record Stop",            "shortcut.recordstop.label",   "Record Stop" },
     { ShortcutType::TogglePins,   "shortcut_togglepins",   "Alt+Shift+P",  "tray.togglepins",  "Toggle All Pins",        "shortcut.togglepins.label",   "Toggle All Pins" },
+    { ShortcutType::ColorPicker,  "shortcut_colorpicker",  "Alt+C",        "tray.colorpicker", "Color Picker",           "shortcut.colorpicker.label",  "Color Picker" },
 };
 ```
 
@@ -255,6 +258,15 @@ PinWindow（贴图窗口）激活时生效。这些快捷键为固定约定，�
 | 鼠标拖动 | 重绘选区 | 重新绘制选区范围 |
 
 > **时机例外**：`Ctrl+A`（升级窗口链）在选区绘制完成前同样可用；其余 WASD/方向键/`Ctrl+方向键`/`Shift+方向键` 均要求选区绘制完成后（`Captured` 状态）才生效。
+
+### 取色放大镜（选区吸附/绘制阶段，固定）
+
+选区处于吸附（跟随鼠标自动高亮目标）或拖拽绘制阶段时，取色放大镜自动跟随光标（像素来自冻结的截图背景），信息条显示颜色值、光标坐标与操作提示；选区完成（`Captured`）后自动隐藏（实现在 `Selector`，可开关见 [屏幕取色功能技术文档](color-picker.md)）：
+
+| 快捷键 | 功能 | 说明 |
+|---|---|---|
+| `C` | 复制颜色 | 复制放大镜当前取色像素的颜色（按当前格式，如 `#FF5733`），光标处显示「已复制」提示 |
+| `Shift+滚轮` | 切换格式 | 循环切换 HEX → RGB → HSL（普通滚轮留给吸附层级切换，`Tab` 被标注「循环换色」占用） |
 
 ### 滚动截图（选区完成后，固定）
 
@@ -783,7 +795,7 @@ sequenceDiagram
 
 快捷键选项卡采用数据驱动的 4 分类结构，与代码实现一一对应：
 
-1. **全局热键（可配置）**：9 个可自定义全局热键，通过 `addShortcutRow` 数据驱动创建 `QKeySequenceEdit` + OK/Cancel/Reset 三按钮。配置来自 `kShortcutConfigs[]` 数据表。
+1. **全局热键（可配置）**：10 个可自定义全局热键，通过 `addShortcutRow` 数据驱动创建 `QKeySequenceEdit` + OK/Cancel/Reset 三按钮。配置来自 `kShortcutConfigs[]` 数据表。
 2. **标注工具（固定）**：9 行，通过 `addFixedShortcutRow` 添加，展示 `` ` ``（切换截图/录制）与数字键 1-8 对应工具。
 3. **标注操作（固定）**：12 行，展示复制/取消/保存/撤销/重做/刷新/画笔宽度-/画笔宽度+/循环颜色/清除/Shift 约束/Alt 中心。
 4. **贴图快捷键（固定）**：12 行，展示 PinWindow 的复制/保存/撤销/重做/切工具/循环颜色/画笔宽度-/画笔宽度+/清除/移动/快速移动/退出。

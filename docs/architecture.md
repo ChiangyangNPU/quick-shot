@@ -36,7 +36,7 @@ QuickShot 是一款跨平台的截图与录屏工具，基于 **Qt 6.10.2** 框�
 - **文字翻译**：OCR 结果弹窗内对照翻译、四处入口一键打开翻译结果窗口（左图右文分栏），支持 4 种引擎
 - **贴图窗口标注模式**：PinWindow 右键进入标注模式，支持 8 种标注工具与 Shift/Alt 约束，独立工具栏
 - **贴图历史分页（Alt+P）**：首次按下以鼠标屏幕为中心显示最新截图，后续按时间倒序循环显示历史截图，位置依次偏移 (24,24)
-- **可配置全局热键**：9 个可自定义全局热键（截图/录屏/历史/贴图/全屏/活动窗口/录屏暂停/录屏停止/隐藏贴图），通过 ShortcutManager 集中管理
+- **可配置全局热键**：10 个可自定义全局热键（截图/录屏/历史/贴图/全屏/活动窗口/录屏暂停/录屏停止/隐藏贴图/取色），通过 ShortcutManager 集中管理
 - **标注快捷键统一**：SnipScreen 与 PinWindow 通过 AnnotationShortcutController + QShortcut 统一注册标注快捷键（数字键1-8切换工具、[/]调笔宽、Tab循环颜色等），文本编辑框获得焦点时自动禁用裸键避免输入冲突
 - **历史记录**：截图与剪贴板文本历史记录，支持多选、批量删除、搜索、自动清理
 - **桌面宠物**：16 种代码造型外观（经典 4 种：猫/熊猫/企鹅/青蛙 + 十二生肖 12 种：鼠牛虎兔龙蛇马羊猴鸡狗猪，兔/狗复用原兔子/柴犬造型）+ 2 种图片型特殊样式（鲸鱼娘/鲸鱼娘 2）常驻桌宠，支持自定义图片/GIF 外观与装饰（小花/草帽/墨镜/皇冠/节日帽）；晾衣绳历史快捷面板（最近 12 条记录卡片、悬停放大预览、右键复制/标注/OCR/翻译），触发方式可配置（点击宠物/主屏顶边热区/两者）；陪伴功能：右击宠物待办清单气泡 + 头顶红点角标、番茄钟工作/休息提醒卡（墙钟锚定）、待机打盹与双击摸头、CPU/内存/电量系统状态（过载冒汗、低电量角标）、节日彩蛋与生日；截图复制/贴图/快照与文本复制/剪贴触发投喂飞入动画
@@ -1471,6 +1471,7 @@ classDiagram
         RecordPause
         RecordStop
         TogglePins
+        ColorPicker
     }
 
     class ShortcutConfigItem {
@@ -1485,7 +1486,7 @@ classDiagram
 
     class ShortcutTypes {
         <<namespace>>
-        +kShortcutConfigs: const ShortcutConfigItem[9]
+        +kShortcutConfigs: const ShortcutConfigItem[10]
         +shortcutTypeToString(type)
         +shortcutTypeFromString(str)
         +getShortcutConfig(type)
@@ -2111,9 +2112,9 @@ Host回调（窗口差异注入）
 快捷键系统分为全局热键子系统和标注快捷键子系统两部分，分别由不同的组件管理：
 
 **6.9.1 全局热键子系统（ShortcutManager + ShortcutRegistry + TrayMenuBuilder）**
-- **ShortcutType 枚举**：9 种全局热键类型的强类型枚举，避免字符串类型拼写错误
-- **ShortcutConfigItem 数据表**（kShortcutConfigs[9]）：单一事实源，同时服务于注册回调、设置 UI 快捷键行、托盘菜单项、默认值读取；新增快捷键仅需添加 1 行
-- **ShortcutRegistry（注册表模式）**：集中管理 9 个 GlobalShortcut* 的生命周期和回调
+- **ShortcutType 枚举**：10 种全局热键类型的强类型枚举，避免字符串类型拼写错误
+- **ShortcutConfigItem 数据表**（kShortcutConfigs[10]）：单一事实源，同时服务于注册回调、设置 UI 快捷键行、托盘菜单项、默认值读取；新增快捷键仅需添加 1 行
+- **ShortcutRegistry（注册表模式）**：集中管理 10 个 GlobalShortcut* 的生命周期和回调
 - **ShortcutManager（外观模式）**：对外统一 API（initialize/registerAll/buildTrayMenu/update/reset/getAllConfigs），内部协调 Registry 和 TrayMenuBuilder；`shortcutChanged(ShortcutType, QKeySequence)` 枚举信号驱动 SettingsWindow 重连、托盘菜单增量刷新、日志输出
 - **TrayMenuBuilder（工厂方法 + 数据驱动）**：遍历 ShortcutConfigItem 数据表逐项创建 QAction，自动拼接"文案 + (快捷键)"；监听 shortcutChanged 信号自动刷新显示；ShortcutConfigItem.trayTextKey 为 nullptr 的类型不生成托盘菜单项
 
@@ -3402,6 +3403,7 @@ graph TD
 |---|---|---|
 | `AnnotationManagerTest` | AnnotationManager | 撤销/重做状态机：三操作流（标注/橡皮擦组/马赛克组）序号合并、清除快照（undo 完整恢复/redo 再清除）、移动记录（位置恢复、无位移不记录、Pen 路径点恢复）、新标注使移动历史失效、scaleAll 同步栈内与快照内容 |
 | `MosaicPaintCacheTest` | AnnotationManager | 马赛克两级离屏缓存重绘等价性：同状态重绘逐字节一致、新增笔迹旧区域像素不变、contentVersion/背景变化触发基础层重建 |
+| `ColorLoupeRenderTest` | ColorLoupe | 取色放大镜离屏渲染回归：放大像素不被描边/信息条覆盖、白圈四边完整、源矩形越界按比例映射（右下子区域+卡片底色兜底） |
 | `OcrDetPostprocessTest` | OcrDetPostprocess | DB 检测后处理（纯计算，无 GUI 依赖） |
 | `OcrPreprocessTest` | OcrPreprocess | Det/Rec 预处理（缩放、归一化、通道布局） |
 | `OcrRecPostprocessTest` | OcrRecPostprocess | CTC 解码（argmax+softmax、去 blank、字典映射） |
@@ -3440,6 +3442,8 @@ src/
 │   ├── AnnotationTextUtils.h/cpp # 文本标注构造公共几何计算
 │   ├── CaptureSession.h  # 截图产物统一分发（剪贴板 + 历史入库，头文件内联）
 │   ├── CaptureComposer.h/cpp # 背景+标注+马赛克离屏合成（纯函数）
+│   ├── ColorLoupe.h/cpp  # 取色放大镜控件（采样/渲染/格式化，独立取色与选区取色共用）
+│   ├── ColorPickerOverlay.h/cpp # 独立取色覆盖窗口（冻结快照、复制/退出/跨屏跟随）
 │   ├── Resizer.h         # 选区尺寸管理
 │   ├── Selector.h/cpp    # 选区组件（状态机、交互逻辑）
 │   ├── RecordingSession.h/cpp # 录屏编排协调器（工具栏/控制栏/录制器接线、WDA排除捕获、overlay推送、输入遮罩）
