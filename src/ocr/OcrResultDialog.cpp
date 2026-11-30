@@ -114,14 +114,8 @@ void OcrResultDialog::setupUi() {
     titleLabel->installEventFilter(this);
     mainLayout->addWidget(titleLabel);
 
-    // 视图模式切换下拉框（原文/译文/对照）
-    m_viewModeCombo = new QComboBox(this);
-    StyleManager::useHighlightOnlyPopup(m_viewModeCombo);
-    m_viewModeCombo->setStyleSheet(StyleManager::getSettingsButtonStyle());
-    m_viewModeCombo->installEventFilter(this);
-    connect(m_viewModeCombo, QOverload<int>::of(&QComboBox::currentIndexChanged),
-            this, &OcrResultDialog::onViewModeChanged);
-    mainLayout->addWidget(m_viewModeCombo);
+    // 视图模式切换下拉框（原文/译文/对照）已移除：翻译改为专用结果窗口后，
+    // 识别框内只剩原文，切换视图不再有意义
 
     // 文本显示区域
     m_textEdit = new QTextEdit(this);
@@ -448,16 +442,6 @@ void OcrResultDialog::updateView() {
 }
 
 /**
- * @brief 视图模式下拉框索引改变槽函数
- * @param index 下拉框索引
- * @author chiangyang
- */
-void OcrResultDialog::onViewModeChanged(int index) {
-    m_viewMode = static_cast<ViewMode>(index);
-    updateView();
-}
-
-/**
  * @brief 翻译完成槽函数
  * @param original 原文
  * @param translated 译文
@@ -469,12 +453,6 @@ void OcrResultDialog::onTranslateFinished(const QString &original, const QString
     m_translateButton->setEnabled(true);
     m_translatedText = translated;
 
-    // 自动切换到译文视图（屏蔽信号避免重复刷新，手动更新）
-    if (m_viewModeCombo) {
-        m_viewModeCombo->blockSignals(true);
-        m_viewModeCombo->setCurrentIndex(static_cast<int>(ViewMode::Translation));
-        m_viewModeCombo->blockSignals(false);
-    }
     m_viewMode = ViewMode::Translation;
     updateView();
     retranslateUi(); // 恢复翻译按钮文字
@@ -537,16 +515,6 @@ void OcrResultDialog::retranslateUi() {
     }
     if (m_translateButton && !m_translating) {
         m_translateButton->setText(tm->get("ocr.translate", "Translate"));
-    }
-    if (m_viewModeCombo) {
-        int cur = m_viewModeCombo->currentIndex();
-        m_viewModeCombo->blockSignals(true);
-        m_viewModeCombo->clear();
-        m_viewModeCombo->addItem(tm->get("translate.viewOriginal", "Original"));
-        m_viewModeCombo->addItem(tm->get("translate.viewTranslation", "Translation"));
-        m_viewModeCombo->addItem(tm->get("translate.viewBoth", "Side by Side"));
-        m_viewModeCombo->setCurrentIndex(cur < 0 ? 0 : cur);
-        m_viewModeCombo->blockSignals(false);
     }
 }
 

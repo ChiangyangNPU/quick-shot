@@ -178,13 +178,6 @@ private:
     void updateView();
 
     /**
-     * @brief 视图模式下拉框索引改变槽函数
-     * @param index 下拉框索引
-     * @author chiangyang
-     */
-    void onViewModeChanged(int index);
-
-    /**
      * @brief 翻译完成槽函数
      * @param original 原文
      * @param translated 译文
@@ -206,7 +199,6 @@ private:
     QPushButton *m_copyButton;   ///< 复制按钮
     QPushButton *m_closeButton;  ///< 关闭按钮
     QPushButton *m_translateButton; ///< 翻译按钮
-    QComboBox *m_viewModeCombo;     ///< 视图模式下拉框（原文/译文/对照）
     QString m_fullText;          ///< 完整的识别文本
     QString m_translatedText;    ///< 翻译后的文本
     ViewMode m_viewMode = ViewMode::Original; ///< 当前视图模式
