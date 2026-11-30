@@ -5,7 +5,7 @@
 #include "../widgets/PinWindow.h"
 #include "../ocr/OcrEngine.h"
 #include "../ocr/OcrAsyncHelper.h"
-#include "../widgets/TranslateOverlayWindow.h"
+#include "../widgets/ResultOverlayWindow.h"
 #include "../translate/TranslateService.h"
 #include "../translate/TranslateEngine.h"
 #include "../history/ClipboardMonitor.h"
@@ -211,7 +211,7 @@ void CardPreviewPopup::contextMenuEvent(QContextMenuEvent *event) {
         OcrAsync::run(host, image.toImage(), QRect(),
                       [host, centerGlobal, image](const OcrEngine::OcrResult &result) {
             // 统一结果窗口：左侧原图 + 右侧识别文本，窗口内可点"翻译"
-            auto *win = new TranslateOverlayWindow(image, result.texts, QStringList());
+            auto *win = new ResultOverlayWindow(image, result.texts, QStringList());
             if (QScreen *s = QGuiApplication::screenAt(centerGlobal)) {
                 win->move(s->availableGeometry().center() - win->rect().center());
             }
@@ -237,7 +237,7 @@ void CardPreviewPopup::contextMenuEvent(QContextMenuEvent *event) {
                               [hostGuard, image, centerGlobal](const OcrEngine::OcrResult &result) {
                     if (!hostGuard) return;
                     const QPoint pos = centerGlobal - QPoint(image.width() / 2, image.height() / 2);
-                    TranslateOverlayWindow::translateAndShow(
+                    ResultOverlayWindow::translateAndShow(
                         hostGuard, image, result.texts, pos, QRect(pos, image.size()));
                 });
             } else {
@@ -246,7 +246,7 @@ void CardPreviewPopup::contextMenuEvent(QContextMenuEvent *event) {
                 connect(ts, &TranslateService::finished, hostGuard,
                         [centerGlobal](const QString &, const QString &translated) {
                     // 统一结果窗口（纯文本单栏形态）：文本翻译无原图，直接展示译文
-                    auto *win = new TranslateOverlayWindow(QPixmap(), QStringList{translated},
+                    auto *win = new ResultOverlayWindow(QPixmap(), QStringList{translated},
                                                            QStringList());
                     if (QScreen *s = QGuiApplication::screenAt(centerGlobal)) {
                         win->move(s->availableGeometry().center() - win->rect().center());

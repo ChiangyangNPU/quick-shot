@@ -28,10 +28,10 @@ QuickShot 的翻译功能基于截图 OCR 识别结果，将识别出的文字�
 - **默认开箱即用**：MyMemory 引擎免注册，首次使用弹出隐私提示
 - **多引擎可切换**：设置页提供百度/DeepL/LibreTranslate 自填 Key 入口
 - **弹窗内三态对照**：OcrResultDialog 内切换原文/译文/对照
-- **左图右文分栏结果窗口**：TranslateOverlayWindow 左侧等比显示原图、右侧文本区可自由选中并滚动，视图模式仅切换右侧内容
+- **左图右文分栏结果窗口**：ResultOverlayWindow 左侧等比显示原图、右侧文本区可自由选中并滚动，视图模式仅切换右侧内容
 - **窗口操作齐全**：标题栏拖动/双击关闭、右下角缩放抓手、ESC 关闭、复制全文/另存为图片、右键菜单复制原文/译文
 - **错误码本地化**：9 种错误分类 → 查翻译键显示，「详细信息」保留原始报错
-- **公共方法复用**：TranslateService 统一前置检查 + 错误消息；TranslateOverlayWindow::translateAndShow 封装批量翻译全流程
+- **公共方法复用**：TranslateService 统一前置检查 + 错误消息；ResultOverlayWindow::translateAndShow 封装批量翻译全流程
 
 ---
 
@@ -70,7 +70,7 @@ flowchart LR
 
     subgraph 结果展示层
         J["OcrResultDialog 三态视图"]
-        K["TranslateOverlayWindow 左图右文分栏"]
+        K["ResultOverlayWindow 左图右文分栏"]
         K1["左栏 TranslateImageView 原图"]
         K2["右栏只读 QTextEdit 译文"]
     end
@@ -104,7 +104,7 @@ flowchart LR
 - **入口层**：覆盖所有触发点
 - **翻译服务层**：`TranslateService` 单例，统一管理引擎实例、配置加载、批量翻译状态机、公共静态方法
 - **引擎实现层**：抽象 `TranslateEngine` 接口 + 4 种具体实现
-- **结果展示层**：`OcrResultDialog`（三态视图）与 `TranslateOverlayWindow`（左图右文分栏结果窗口）
+- **结果展示层**：`OcrResultDialog`（三态视图）与 `ResultOverlayWindow`（左图右文分栏结果窗口）
 - **配置层**：`ConfigManager` 管理配置；`SettingsWindow` 提供 UI
 
 ---
@@ -210,7 +210,7 @@ classDiagram
         +translateNextBatchItem() slot
     }
 
-    class TranslateOverlayWindow {
+    class ResultOverlayWindow {
         -m_pixmap QPixmap
         -m_texts QStringList
         -m_translatedTexts QStringList
@@ -255,10 +255,10 @@ classDiagram
     TranslateService --> "1..n" TranslateEngine : 管理
     TranslateService --> TranslateError : 错误分类
     TranslateService --> OcrResultDialog : finished
-    TranslateService --> TranslateOverlayWindow : batchFinished
+    TranslateService --> ResultOverlayWindow : batchFinished
 
-    SnipScreen --> TranslateOverlayWindow : translateAndShow
-    PinWindow --> TranslateOverlayWindow : translateAndShow
+    SnipScreen --> ResultOverlayWindow : translateAndShow
+    PinWindow --> ResultOverlayWindow : translateAndShow
     SnipScreen --> TranslateService : checkEnabledAndPrivacyAsync
     PinWindow --> TranslateService : checkEnabledAndPrivacyAsync
     OcrResultDialog --> TranslateService : checkEnabledAndPrivacyAsync, translate
@@ -467,7 +467,7 @@ flowchart TD
     OcrStart --> OcrWait["..."]
     OcrWait --> OcrEmpty{"结果为空?"}
     OcrEmpty -->|"是"| EmptyTip["显示未识别到文字标签 3秒自动消失"] --> End2(["结束"])
-    OcrEmpty -->|"否"| Translate["TranslateOverlayWindow translateAndShow 一站式"]
+    OcrEmpty -->|"否"| Translate["ResultOverlayWindow translateAndShow 一站式"]
 
     subgraph translateAndShow
         T1["创建翻译中加载标签 居中 labelRect"]
@@ -481,7 +481,7 @@ flowchart TD
     T2 --> T4
     T3 --> T4
 
-    T4 -->|"batchFinished"| Ok["关闭加载标签 创建 TranslateOverlayWindow 定位到 overlayPos 并 show"]
+    T4 -->|"batchFinished"| Ok["关闭加载标签 创建 ResultOverlayWindow 定位到 overlayPos 并 show"]
     T4 -->|"failed"| Fail["关闭加载标签 显示 errorMessage 标签 3秒自动消失"]
 
     Ok --> UserOper["用户操作"]
@@ -512,7 +512,7 @@ sequenceDiagram
     participant T as ScreenshotToolBar
     participant O as OcrEngine
     participant TS as TranslateService
-    participant OW as TranslateOverlayWindow
+    participant OW as ResultOverlayWindow
     participant EN as TranslateEngine
 
     U->>T: 点击翻译按钮
@@ -546,7 +546,7 @@ sequenceDiagram
         alt 全部段完成
             TS-->>OW: batchFinished(译文列表)
             OW->>OW: 关闭翻译中标签
-            OW->>OW: new TranslateOverlayWindow 定位到 selPos
+            OW->>OW: new ResultOverlayWindow 定位到 selPos
             OW-->>U: 显示结果窗口
             OW->>S: onOverlayShown 回调
             S->>S: exit 退出截图框和工具栏
@@ -596,12 +596,12 @@ QString m_batchTargetLang;      // 批量目标语言（进入批量时快照，
 
 另有 `currentEngineChanged(name)` 信号：`setCurrentEngine()` 切换并重建当前引擎后发出（TranslateService.cpp:233）。
 
-### 7.5 TranslateOverlayWindow 分栏布局与视图切换
+### 7.5 ResultOverlayWindow 分栏布局与视图切换
 
 ```mermaid
 flowchart TB
     subgraph 窗口结构
-        W["TranslateOverlayWindow"] --> TB["标题栏 标题 加 关闭按钮<br/>TranslateTitleBar 拖动移动 双击关闭"]
+        W["ResultOverlayWindow"] --> TB["标题栏 标题 加 关闭按钮<br/>TranslateTitleBar 拖动移动 双击关闭"]
         W --> SP["QSplitter 水平 分栏线可拖动"]
         SP --> IV["左栏 TranslateImageView<br/>原图等比缩放 最小宽 120"]
         SP --> TP["右栏 textPanel 最小宽 240"]
@@ -691,7 +691,7 @@ flowchart LR
 |---|---|---|
 | `TranslateService::checkEnabledAndPrivacyAsync(parent, centerRect, onDecided) → void` | TranslateService 静态 | OcrResultDialog、SnipScreen、PinWindow 3 处各自实现的启用检查 + 隐私提示弹窗（异步回调式：非模态弹窗 + finished 回调 onDecided，未启用/无需提示时同步回调） |
 | `TranslateService::errorMessage(code) → QString` | TranslateService 静态 | 3 处入口各自实现的 TranslateError → 本地化 switch-case（各 8 个 case） |
-| `TranslateOverlayWindow::translateAndShow(parent, pixmap, texts, overlayPos, labelRect, onOverlayShown) → void` | TranslateOverlayWindow 静态 | SnipScreen、PinWindow 两处翻译流程中的：标签创建与居中、batchFinished + failed 一次性信号连接、结果窗口创建与定位、错误临时提示标签、翻译完成后回调（SnipScreen 退出截图框） |
+| `ResultOverlayWindow::translateAndShow(parent, pixmap, texts, overlayPos, labelRect, onOverlayShown) → void` | ResultOverlayWindow 静态 | SnipScreen、PinWindow 两处翻译流程中的：标签创建与居中、batchFinished + failed 一次性信号连接、结果窗口创建与定位、错误临时提示标签、翻译完成后回调（SnipScreen 退出截图框） |
 
 ---
 
@@ -707,7 +707,7 @@ flowchart LR
 | `src/translate/DeepLEngine.h/.cpp` | DeepL（用户自填 Key） |
 | `src/translate/LibreTranslateEngine.h/.cpp` | LibreTranslate（自托管 URL） |
 | `src/translate/TranslateService.h/.cpp` | 单例 + 批量状态机 + checkEnabledAndPrivacyAsync + errorMessage |
-| `src/widgets/TranslateOverlayWindow.h/.cpp` | 翻译结果窗口（左图右文分栏）+ translateAndShow + onOverlayShown 回调 |
+| `src/widgets/ResultOverlayWindow.h/.cpp` | 翻译结果窗口（左图右文分栏）+ translateAndShow + onOverlayShown 回调 |
 | `icons/translate.svg` | 翻译按钮图标（「文/A」设计） |
 
 ### 10.2 修改文件

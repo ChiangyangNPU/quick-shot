@@ -21,7 +21,7 @@
 #include "../ocr/OcrEngine.h"
 #include "../ocr/OcrAsyncHelper.h"
 #include "../translate/TranslateService.h"
-#include "../widgets/TranslateOverlayWindow.h"
+#include "../widgets/ResultOverlayWindow.h"
 #include "../translate/TranslateEngine.h"
 #include <QApplication>
 #include <QCursor>
@@ -1107,7 +1107,7 @@ void SnipScreen::performOcr(const QPixmap &pixmap) {
                   [this, sel, pixmap](const OcrEngine::OcrResult &result) {
         // 统一结果窗口（与翻译结果同一窗口类）：左侧原图 + 右侧识别文本，
         // 窗口内点"翻译"即可就地切换为译文（原文/译文/对照）
-        auto *win = new TranslateOverlayWindow(pixmap, result.texts, QStringList());
+        auto *win = new ResultOverlayWindow(pixmap, result.texts, QStringList());
         int dx = sel.x() + (sel.width() - win->width()) / 2;
         int dy = sel.y() + (sel.height() - win->height()) / 2;
         // 夹取到所在屏幕可用区域，避免窗口尺寸大于选区时跑出屏幕
@@ -1161,7 +1161,7 @@ void SnipScreen::performTranslate() {
                       [this, pixmap, sel, localSel](const OcrEngine::OcrResult &result) {
             // 批量翻译并显示译文叠加窗口（封装了标签提示、信号连接、错误处理）
             //    翻译成功显示 Overlay 后退出截图框（类似贴图完成后销毁截图框和工具栏）
-            TranslateOverlayWindow::translateAndShow(
+            ResultOverlayWindow::translateAndShow(
                 this, pixmap, result.texts,
                 QPoint(sel.x(), sel.y()), localSel,
                 [this]() { exit(); });

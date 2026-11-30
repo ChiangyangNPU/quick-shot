@@ -1,4 +1,4 @@
-#include "TranslateOverlayWindow.h"
+#include "ResultOverlayWindow.h"
 #include "../translate/TranslateService.h"
 #include "../translate/TranslateEngine.h"
 #include "../translate/TranslateLanguages.h"
@@ -242,7 +242,7 @@ private:
  * @param onOverlayShown 翻译成功并显示结果窗口后的回调（可选，如 SnipScreen 退出截图框）
  * @author chiangyang
  */
-void TranslateOverlayWindow::translateAndShow(QWidget *parent,
+void ResultOverlayWindow::translateAndShow(QWidget *parent,
                                               const QPixmap &pixmap,
                                               const QStringList &texts,
                                               const QPoint &overlayPos,
@@ -261,7 +261,7 @@ void TranslateOverlayWindow::translateAndShow(QWidget *parent,
                            labelRect.y() + (labelRect.height() - translatingLabel->height()) / 2);
     translatingLabel->show();
 
-    LOG_INFO(QString("TranslateOverlayWindow: batch translation started, %1 segments").arg(texts.size()));
+    LOG_INFO(QString("ResultOverlayWindow: batch translation started, %1 segments").arg(texts.size()));
 
     // 连接 TranslateService 信号（一次性连接，任一信号触发后自动断开两者）
     TranslateService *ts = TranslateService::instance();
@@ -277,7 +277,7 @@ void TranslateOverlayWindow::translateAndShow(QWidget *parent,
         translatingLabel->hide();
         translatingLabel->deleteLater();
 
-        auto *overlay = new TranslateOverlayWindow(pixmap, texts, translatedTexts);
+        auto *overlay = new ResultOverlayWindow(pixmap, texts, translatedTexts);
 
         // 结果窗口比截图选区更宽，定位点夹取到所在屏幕的可用区域内，避免超出屏幕
         QPoint pos = overlayPos;
@@ -292,7 +292,7 @@ void TranslateOverlayWindow::translateAndShow(QWidget *parent,
         overlay->show();
         overlay->setFocus();
 
-        LOG_INFO("TranslateOverlayWindow: result window shown after batch translation");
+        LOG_INFO("ResultOverlayWindow: result window shown after batch translation");
 
         // 翻译成功显示窗口后触发回调（如 SnipScreen 退出截图框，类似贴图完成后销毁截图框）
         if (onOverlayShown) {
@@ -321,7 +321,7 @@ void TranslateOverlayWindow::translateAndShow(QWidget *parent,
         errLabel->show();
         QTimer::singleShot(3000, errLabel, &QWidget::deleteLater);
 
-        LOG_WARNING(QString("TranslateOverlayWindow: translate failed, code=%1, detail=%2")
+        LOG_WARNING(QString("ResultOverlayWindow: translate failed, code=%1, detail=%2")
                         .arg(static_cast<int>(code)).arg(detail));
     });
 
@@ -336,7 +336,7 @@ void TranslateOverlayWindow::translateAndShow(QWidget *parent,
  * @param parent 父对象
  * @author chiangyang
  */
-TranslateOverlayWindow::TranslateOverlayWindow(const QPixmap &pixmap,
+ResultOverlayWindow::ResultOverlayWindow(const QPixmap &pixmap,
                                                const QStringList &texts,
                                                const QStringList &translatedTexts,
                                                QWidget *parent)
@@ -345,7 +345,7 @@ TranslateOverlayWindow::TranslateOverlayWindow(const QPixmap &pixmap,
     , m_texts(texts)
     , m_translatedTexts(translatedTexts)
     , m_viewMode(translatedTexts.isEmpty() ? Original : Translation) {
-    LOG_INFO(QString("TranslateOverlayWindow created, pixmap: %1x%2, segments: %3")
+    LOG_INFO(QString("ResultOverlayWindow created, pixmap: %1x%2, segments: %3")
                  .arg(pixmap.width()).arg(pixmap.height()).arg(texts.size()));
 
     // 窗口标志：无边框、置顶、工具窗口；透明背景让圆角外的四角透出桌面
@@ -510,14 +510,14 @@ TranslateOverlayWindow::TranslateOverlayWindow(const QPixmap &pixmap,
     m_translateButton = createActionButton(
         ":/icons/translate.svg", tm->get("ocr.translate", "Translate"), palette, actionBar);
     m_translateButton->setVisible(ocrMode);
-    connect(m_translateButton, &QToolButton::clicked, this, &TranslateOverlayWindow::requestTranslate);
+    connect(m_translateButton, &QToolButton::clicked, this, &ResultOverlayWindow::requestTranslate);
     actionLayout->addWidget(m_translateButton);
 
     // 另存为图片：仅在具备原图时显示
     m_saveButton = createActionButton(
         ":/icons/save.svg", tm->get("translate.saveAsImage", "Save as Image"), palette, actionBar);
     m_saveButton->setVisible(!m_pixmap.isNull());
-    connect(m_saveButton, &QToolButton::clicked, this, &TranslateOverlayWindow::saveAsImage);
+    connect(m_saveButton, &QToolButton::clicked, this, &ResultOverlayWindow::saveAsImage);
     actionLayout->addWidget(m_saveButton);
 
     QSizeGrip *sizeGrip = new QSizeGrip(actionBar);
@@ -558,11 +558,11 @@ TranslateOverlayWindow::TranslateOverlayWindow(const QPixmap &pixmap,
  * @param mode 视图模式
  * @author chiangyang
  */
-void TranslateOverlayWindow::setViewMode(ViewMode mode) {
+void ResultOverlayWindow::setViewMode(ViewMode mode) {
     if (m_viewMode == mode) return;
     m_viewMode = mode;
     updateTextContent();
-    LOG_INFO(QString("TranslateOverlayWindow: view mode changed to %1").arg(static_cast<int>(mode)));
+    LOG_INFO(QString("ResultOverlayWindow: view mode changed to %1").arg(static_cast<int>(mode)));
 }
 
 /**
@@ -570,7 +570,7 @@ void TranslateOverlayWindow::setViewMode(ViewMode mode) {
  * @return 当前视图模式
  * @author chiangyang
  */
-TranslateOverlayWindow::ViewMode TranslateOverlayWindow::viewMode() const {
+ResultOverlayWindow::ViewMode ResultOverlayWindow::viewMode() const {
     return m_viewMode;
 }
 
@@ -578,7 +578,7 @@ TranslateOverlayWindow::ViewMode TranslateOverlayWindow::viewMode() const {
  * @brief 根据当前视图模式刷新右侧文本内容
  * @author chiangyang
  */
-void TranslateOverlayWindow::updateTextContent() {
+void ResultOverlayWindow::updateTextContent() {
     if (!m_textView) return;
 
     const TranslatePalette palette = translatePalette();
@@ -626,7 +626,7 @@ void TranslateOverlayWindow::updateTextContent() {
  * @param event 绘制事件
  * @author chiangyang
  */
-void TranslateOverlayWindow::paintEvent(QPaintEvent *event) {
+void ResultOverlayWindow::paintEvent(QPaintEvent *event) {
     Q_UNUSED(event);
     QPainter painter(this);
     painter.setRenderHint(QPainter::Antialiasing, true);
@@ -645,7 +645,7 @@ void TranslateOverlayWindow::paintEvent(QPaintEvent *event) {
  * @param event 右键菜单事件
  * @author chiangyang
  */
-void TranslateOverlayWindow::contextMenuEvent(QContextMenuEvent *event) {
+void ResultOverlayWindow::contextMenuEvent(QContextMenuEvent *event) {
     showContextMenu(event->globalPos());
 }
 
@@ -654,7 +654,7 @@ void TranslateOverlayWindow::contextMenuEvent(QContextMenuEvent *event) {
  * @param globalPos 菜单弹出位置（全局坐标）
  * @author chiangyang
  */
-void TranslateOverlayWindow::showContextMenu(const QPoint &globalPos) {
+void ResultOverlayWindow::showContextMenu(const QPoint &globalPos) {
     TranslationManager *tm = TranslationManager::instance();
 
     QMenu menu(this);
@@ -693,22 +693,22 @@ void TranslateOverlayWindow::showContextMenu(const QPoint &globalPos) {
 
     // 复制原文
     QAction *copyOriginalAction = menu.addAction(tm->get("translate.copyOriginal", "Copy Original"));
-    connect(copyOriginalAction, &QAction::triggered, this, &TranslateOverlayWindow::copyOriginal);
+    connect(copyOriginalAction, &QAction::triggered, this, &ResultOverlayWindow::copyOriginal);
 
     // 复制译文（无译文时不提供）
     if (hasTranslation) {
         QAction *copyTranslationAction = menu.addAction(tm->get("translate.copyTranslation"));
-        connect(copyTranslationAction, &QAction::triggered, this, &TranslateOverlayWindow::copyTranslation);
+        connect(copyTranslationAction, &QAction::triggered, this, &ResultOverlayWindow::copyTranslation);
     } else {
         // OCR 结果形态：提供翻译入口，与底部"翻译"按钮一致
         QAction *translateAction = menu.addAction(tm->get("ocr.translate", "Translate"));
-        connect(translateAction, &QAction::triggered, this, &TranslateOverlayWindow::requestTranslate);
+        connect(translateAction, &QAction::triggered, this, &ResultOverlayWindow::requestTranslate);
     }
 
     // 另存为图片（无原图时不提供）
     if (!m_pixmap.isNull()) {
         QAction *saveAction = menu.addAction(tm->get("translate.saveAsImage", "Save as Image"));
-        connect(saveAction, &QAction::triggered, this, &TranslateOverlayWindow::saveAsImage);
+        connect(saveAction, &QAction::triggered, this, &ResultOverlayWindow::saveAsImage);
     }
 
     menu.addSeparator();
@@ -727,7 +727,7 @@ void TranslateOverlayWindow::showContextMenu(const QPoint &globalPos) {
  * @return true 表示已处理（仅对 ContextMenu 事件），false 表示继续传递
  * @author chiangyang
  */
-bool TranslateOverlayWindow::eventFilter(QObject *watched, QEvent *event) {
+bool ResultOverlayWindow::eventFilter(QObject *watched, QEvent *event) {
     // 子控件铺满窗口，边缘的按下/拖动/释放事件会先到达它们：
     // 这里按窗口局部坐标判断是否落在边缘区，命中则接管为窗口缩放
     auto *widget = qobject_cast<QWidget *>(watched);
@@ -784,7 +784,7 @@ bool TranslateOverlayWindow::eventFilter(QObject *watched, QEvent *event) {
  * @param pos 窗口局部坐标
  * @author chiangyang
  */
-TranslateOverlayWindow::ResizeEdge TranslateOverlayWindow::edgeAt(const QPoint &pos) const {
+ResultOverlayWindow::ResizeEdge ResultOverlayWindow::edgeAt(const QPoint &pos) const {
     const int margin = 10;
     const int x = pos.x();
     const int y = pos.y();
@@ -809,7 +809,7 @@ TranslateOverlayWindow::ResizeEdge TranslateOverlayWindow::edgeAt(const QPoint &
  * @param edge 边缘类型
  * @author chiangyang
  */
-Qt::CursorShape TranslateOverlayWindow::cursorForEdge(ResizeEdge edge) const {
+Qt::CursorShape ResultOverlayWindow::cursorForEdge(ResizeEdge edge) const {
     switch (edge) {
     case ResizeEdge::Left:
     case ResizeEdge::Right:
@@ -833,7 +833,7 @@ Qt::CursorShape TranslateOverlayWindow::cursorForEdge(ResizeEdge edge) const {
  * @param globalPos 当前全局鼠标位置
  * @author chiangyang
  */
-QRect TranslateOverlayWindow::resizedGeometry(const QPoint &globalPos) const {
+QRect ResultOverlayWindow::resizedGeometry(const QPoint &globalPos) const {
     const QPoint delta = globalPos - m_resizeStartGlobal;
     QRect geo = m_resizeStartGeo;
     switch (m_resizeEdge) {
@@ -870,7 +870,7 @@ QRect TranslateOverlayWindow::resizedGeometry(const QPoint &globalPos) const {
  * @param event 鼠标事件
  * @author chiangyang
  */
-void TranslateOverlayWindow::mousePressEvent(QMouseEvent *event) {
+void ResultOverlayWindow::mousePressEvent(QMouseEvent *event) {
     if (event->button() == Qt::LeftButton) {
         const ResizeEdge edge = edgeAt(event->position().toPoint());
         if (edge != ResizeEdge::None) {
@@ -889,7 +889,7 @@ void TranslateOverlayWindow::mousePressEvent(QMouseEvent *event) {
  * @param event 鼠标事件
  * @author chiangyang
  */
-void TranslateOverlayWindow::mouseMoveEvent(QMouseEvent *event) {
+void ResultOverlayWindow::mouseMoveEvent(QMouseEvent *event) {
     if (m_isResizing) {
         setGeometry(resizedGeometry(event->globalPosition().toPoint()));
         return;
@@ -908,7 +908,7 @@ void TranslateOverlayWindow::mouseMoveEvent(QMouseEvent *event) {
  * @param event 鼠标事件
  * @author chiangyang
  */
-void TranslateOverlayWindow::mouseReleaseEvent(QMouseEvent *event) {
+void ResultOverlayWindow::mouseReleaseEvent(QMouseEvent *event) {
     if (event->button() == Qt::LeftButton && m_isResizing) {
         m_isResizing = false;
         m_resizeEdge = ResizeEdge::None;
@@ -922,7 +922,7 @@ void TranslateOverlayWindow::mouseReleaseEvent(QMouseEvent *event) {
  * @param event 离开事件
  * @author chiangyang
  */
-void TranslateOverlayWindow::leaveEvent(QEvent *event) {
+void ResultOverlayWindow::leaveEvent(QEvent *event) {
     if (!m_isResizing) {
         unsetCursor();
     }
@@ -933,7 +933,7 @@ void TranslateOverlayWindow::leaveEvent(QEvent *event) {
  * @brief 按当前有无译文/原图刷新标题、按钮与语言下拉可见性
  * @author chiangyang
  */
-void TranslateOverlayWindow::updateWindowState() {
+void ResultOverlayWindow::updateWindowState() {
     const bool hasTranslation = !m_translatedTexts.isEmpty();
     if (m_titleLabel) {
         TranslationManager *tm = TranslationManager::instance();
@@ -953,7 +953,7 @@ void TranslateOverlayWindow::updateWindowState() {
  * @brief 发起翻译：隐私确认 → 批量翻译 → 成功后就地切换为译文视图
  * @author chiangyang
  */
-void TranslateOverlayWindow::requestTranslate() {
+void ResultOverlayWindow::requestTranslate() {
     if (m_texts.isEmpty() || m_retranslating) return;
 
     TranslationManager *tm = TranslationManager::instance();
@@ -989,7 +989,7 @@ void TranslateOverlayWindow::requestTranslate() {
             }
         });
         service->translateBatch(m_texts, QString(), m_currentTargetLang);
-        LOG_INFO("TranslateOverlayWindow: in-place translation started");
+        LOG_INFO("ResultOverlayWindow: in-place translation started");
     });
 }
 
@@ -997,27 +997,27 @@ void TranslateOverlayWindow::requestTranslate() {
  * @brief 复制原文到剪贴板
  * @author chiangyang
  */
-void TranslateOverlayWindow::copyOriginal() {
+void ResultOverlayWindow::copyOriginal() {
     QClipboard *clipboard = QGuiApplication::clipboard();
     clipboard->setText(m_texts.join("\n"));
-    LOG_INFO("TranslateOverlayWindow: original text copied to clipboard");
+    LOG_INFO("ResultOverlayWindow: original text copied to clipboard");
 }
 
 /**
  * @brief 复制译文到剪贴板
  * @author chiangyang
  */
-void TranslateOverlayWindow::copyTranslation() {
+void ResultOverlayWindow::copyTranslation() {
     QClipboard *clipboard = QGuiApplication::clipboard();
     clipboard->setText(m_translatedTexts.join("\n"));
-    LOG_INFO("TranslateOverlayWindow: translated text copied to clipboard");
+    LOG_INFO("ResultOverlayWindow: translated text copied to clipboard");
 }
 
 /**
  * @brief 另存原图为图片文件
  * @author chiangyang
  */
-void TranslateOverlayWindow::saveAsImage() {
+void ResultOverlayWindow::saveAsImage() {
     const QString defaultName = QString("QuickShot_Translate_%1.png")
                                     .arg(QDateTime::currentDateTime().toString("yyyyMMdd_HHmmss"));
 
@@ -1029,7 +1029,7 @@ void TranslateOverlayWindow::saveAsImage() {
         tm->get("translate.saveAsImage", "Save as Image"),
         QStringLiteral("PNG(*.png);;JPEG(*.jpg *.jpeg);;BMP(*.bmp)"));
 
-    LOG_INFO("TranslateOverlayWindow: save dialog opened");
+    LOG_INFO("ResultOverlayWindow: save dialog opened");
 }
 
 /**
@@ -1037,7 +1037,7 @@ void TranslateOverlayWindow::saveAsImage() {
  * @param langCode 目标语言代码
  * @author chiangyang
  */
-void TranslateOverlayWindow::retranslateTo(const QString &langCode) {
+void ResultOverlayWindow::retranslateTo(const QString &langCode) {
     // OCR 结果形态尚未翻译过：这里只记录目标语言，等用户点"翻译"时再走隐私确认，
     // 避免切换语言绕过隐私提示直接发起网络请求
     if (m_texts.isEmpty() || !m_textView || !hasTranslation()) return;
@@ -1066,5 +1066,5 @@ void TranslateOverlayWindow::retranslateTo(const QString &langCode) {
     });
 
     service->translateBatch(m_texts, QString(), langCode);
-    LOG_INFO(QString("TranslateOverlayWindow: retranslate to '%1' started").arg(langCode));
+    LOG_INFO(QString("ResultOverlayWindow: retranslate to '%1' started").arg(langCode));
 }

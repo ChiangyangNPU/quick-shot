@@ -1,5 +1,5 @@
-#ifndef TRANSLATEOVERLAYWINDOW_H
-#define TRANSLATEOVERLAYWINDOW_H
+#ifndef RESULTOVERLAYWINDOW_H
+#define RESULTOVERLAYWINDOW_H
 
 #include <QWidget>
 #include <QPixmap>
@@ -24,7 +24,7 @@ class TranslateImageView;
  * 支持原文/译文/对照三种视图模式（仅影响右侧文本内容）。
  * @author chiangyang
  */
-class TranslateOverlayWindow : public QWidget {
+class ResultOverlayWindow : public QWidget {
     Q_OBJECT
 
 public:
@@ -46,7 +46,7 @@ public:
      * @param parent 父对象
      * @author chiangyang
      */
-    explicit TranslateOverlayWindow(const QPixmap &pixmap,
+    explicit ResultOverlayWindow(const QPixmap &pixmap,
                                     const QStringList &texts,
                                     const QStringList &translatedTexts,
                                     QWidget *parent = nullptr);

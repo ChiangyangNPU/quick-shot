@@ -358,8 +358,8 @@ add_executable(QuickShot ${WIN32_OPTION}
         src/translate/LibreTranslateEngine.h
         src/translate/TranslateService.cpp
         src/translate/TranslateService.h
-        src/widgets/TranslateOverlayWindow.cpp
-        src/widgets/TranslateOverlayWindow.h
+        src/widgets/ResultOverlayWindow.cpp
+        src/widgets/ResultOverlayWindow.h
         src/update/UpdateManager.cpp
         src/update/UpdateManager.h
 )

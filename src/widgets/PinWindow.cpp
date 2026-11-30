@@ -12,7 +12,7 @@
 #include "../ocr/OcrEngine.h"
 #include "../ocr/OcrAsyncHelper.h"
 #include "../translate/TranslateService.h"
-#include "TranslateOverlayWindow.h"
+#include "ResultOverlayWindow.h"
 #include "../translate/TranslateEngine.h"
 #include "../utils/Utils.h"
 #include <QCursor>
@@ -490,7 +490,7 @@ void PinWindow::contextMenuEvent(QContextMenuEvent *event) {
         OcrAsync::run(this, m_pixmap.toImage(), QRect(),
                       [this](const OcrEngine::OcrResult &result) {
             // 统一结果窗口：左侧原图 + 右侧识别文本，窗口内可点"翻译"
-            auto *win = new TranslateOverlayWindow(m_pixmap, result.texts, QStringList());
+            auto *win = new ResultOverlayWindow(m_pixmap, result.texts, QStringList());
             win->move(x() + (width() - win->width()) / 2,
                       y() + (height() - win->height()) / 2);
             win->show();
@@ -622,7 +622,7 @@ void PinWindow::performTranslate() {
         OcrAsync::run(self, pixmap.toImage(), QRect(),
                       [self, pixmap](const OcrEngine::OcrResult &result) {
             if (!self) return;
-            TranslateOverlayWindow::translateAndShow(
+            ResultOverlayWindow::translateAndShow(
                 self, pixmap, result.texts,
                 self->pos(), self->rect());
 

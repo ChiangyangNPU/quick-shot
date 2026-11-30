@@ -9,8 +9,8 @@
  *     按当前主题（浅色/深色）替换为实际值
  *   - 截图/录屏界面不受影响：它们用 setStyleSheet 局部覆盖，优先级高于全局
  *
- * 仅作用于 UI 窗口（SettingsWindow、HistoryWindow、OcrResultDialog、
- * TranslateOverlayWindow、PinWindow、MessageBox）。
+ * 仅作用于 UI 窗口（SettingsWindow、HistoryWindow、ResultOverlayWindow、
+ * PinWindow、MessageBox）。
  */
 
 /* 全局字体：10.5pt 在 96DPI 下约 14px */

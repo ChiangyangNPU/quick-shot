@@ -61,7 +61,7 @@ graph TB
         D[OcrResultDialog OCR结果]
         E[RecordingControlWindow 录制控制]
         F2[HistoryWindow 历史记录窗口]
-        TW[TranslateOverlayWindow 翻译结果窗口]
+        TW[ResultOverlayWindow 翻译结果窗口]
         PET[PetWindow 宠物 / ClotheslineWindow 晾衣绳 / TodoWindow 待办气泡 / PomodoroCard 番茄钟卡]
     end
 
@@ -258,7 +258,7 @@ graph LR
         BaiduTranslateEngine
         DeepLEngine
         LibreTranslateEngine
-        TranslateOverlayWindow
+        ResultOverlayWindow
     end
 
     subgraph UI组件
@@ -340,7 +340,7 @@ graph LR
     SnipScreen --> PinWindow
     SnipScreen --> HistoryManager
     SnipScreen --> TranslateService
-    SnipScreen --> TranslateOverlayWindow
+    SnipScreen --> ResultOverlayWindow
     SnipScreen --> RecordingSession
     SnipScreen --> ScrollCaptureSession
     SnipScreen --> CaptureSession
@@ -361,7 +361,7 @@ graph LR
     PinWindow --> OcrEngine
     PinWindow --> StyleManager
     PinWindow --> TranslateService
-    PinWindow --> TranslateOverlayWindow
+    PinWindow --> ResultOverlayWindow
 
     SettingsWindow --> ConfigManager
     SettingsWindow --> TranslationManager
@@ -394,8 +394,8 @@ graph LR
     TranslateEngine --> BaiduTranslateEngine
     TranslateEngine --> DeepLEngine
     TranslateEngine --> LibreTranslateEngine
-    TranslateOverlayWindow --> TranslateService
-    TranslateOverlayWindow --> StyleManager
+    ResultOverlayWindow --> TranslateService
+    ResultOverlayWindow --> StyleManager
 
     GlobalShortcut --> Logger
 
@@ -2272,7 +2272,7 @@ cmbTheme 切换 → SettingsStyleTab::onThemeChanged
 ### 6.17 翻译结果窗口（左图右文分栏）
 
 **6.17.1 分栏布局**
-- `TranslateOverlayWindow` 采用「左原图、右译文」左右分栏布局（QSplitter，分栏线可拖动调整两栏宽度，均设最小宽度防挤压归零）
+- `ResultOverlayWindow` 采用「左原图、右译文」左右分栏布局（QSplitter，分栏线可拖动调整两栏宽度，均设最小宽度防挤压归零）
 - 左侧 `TranslateImageView` 等比缩放显示截图原图；右侧只读 QTextEdit 可自由选中（`TextSelectableByMouse | TextSelectableByKeyboard`）并滚动，不再需要单独的"文字选择模式"开关
 - 视图模式（Original/Translation/Both）仅影响右侧文本内容，默认译文；`updateTextContent()` 按模式填充原文 / 译文 / 原文+译文 HTML 对照
 - 初始尺寸 = 原图宽度 + 右栏宽度（320–480px 夹取），并限制在屏幕可用区域的 85% 以内
@@ -2284,7 +2284,7 @@ cmbTheme 切换 → SettingsStyleTab::onThemeChanged
 - 右键菜单：视图切换（仅原文/仅译文/对照）、复制原文、复制译文、另存为图片、关闭；原图控件与文本编辑框 `viewport()` 会吞掉 `contextMenuEvent`，`eventFilter` 统一拦截 `QEvent::ContextMenu` 交给 `showContextMenu` 处理
 
 **6.17.3 翻译完成后退出截图框**
-- `TranslateOverlayWindow::translateAndShow` 提供可选 `onOverlayShown` 回调参数（`std::function<void()>`）
+- `ResultOverlayWindow::translateAndShow` 提供可选 `onOverlayShown` 回调参数（`std::function<void()>`）
 - SnipScreen 翻译成功显示结果窗口后调用 `exit()` 退出截图框和工具栏，与贴图完成后销毁截图框的行为一致
 - PinWindow 不传回调，翻译后保持贴图窗口继续显示
 - 结果窗口是无 parent 的独立窗口（`WA_DeleteOnClose`），`exit()` 关闭 SnipScreen 不影响结果窗口
@@ -2637,7 +2637,7 @@ graph TB
         A4[OcrResultDialog]
         A5[HistoryWindow]
         A6[RecordingControlWindow]
-        A7[TranslateOverlayWindow]
+        A7[ResultOverlayWindow]
         A8[PetWindow / ClotheslineWindow / TodoWindow / PomodoroCard]
     end
 
@@ -3545,7 +3545,7 @@ src/
 │   ├── HistoryWindow.h/cpp    # 历史记录窗口（截图+剪贴板分类、多选批量、搜索、实时刷新）
 │   ├── RecordingControlWindow.h/cpp  # 录制控制栏（暂停/继续/停止）
 │   ├── MessageBox.h/cpp       # 自定义消息框（统一样式：QMessageBox替代，自动翻译按钮+居中定位+Yes/No便捷方法）
-│   └── TranslateOverlayWindow.h/cpp  # 翻译结果窗口（左图右文分栏、原文/译文/对照三态视图、复制全文/另存为图片、翻译完成退出截图框）
+│   └── ResultOverlayWindow.h/cpp  # 翻译结果窗口（左图右文分栏、原文/译文/对照三态视图、复制全文/另存为图片、翻译完成退出截图框）
 ├── resources/            # 资源目录
 │   └── stylesheets/
 │       └── app.qss       # 全局QSS样式表（DPI变化时通过reapplyGlobalStyleSheet重新加载）
@@ -3602,7 +3602,7 @@ src/
 | `src/translate/TranslateEngine.h` | 翻译引擎抽象接口 + TranslateError 错误码枚举 |
 | `src/translate/TranslateService.h` | 翻译服务单例（多引擎切换、批量翻译状态机、checkEnabledAndPrivacy、错误消息本地化） |
 | `src/core/SecretStore.h` | 凭据安全存储（百度/DeepL Key 经 DPAPI/Keychain 加密，readWithLegacyMigration 自动迁移旧明文） |
-| `src/widgets/TranslateOverlayWindow.h` | 翻译结果窗口（左图右文分栏、三态视图、复制全文/保存图片、翻译完成退出截图框） |
+| `src/widgets/ResultOverlayWindow.h` | 翻译结果窗口（左图右文分栏、三态视图、复制全文/保存图片、翻译完成退出截图框） |
 | `src/translate/MyMemoryEngine.h` | MyMemory 引擎（默认免注册、国内直连、50000 词/天 email 提额） |
 | `src/translate/BaiduTranslateEngine.h` | 百度翻译引擎（用户自填 AppId + Key，200 万字符/月免费） |
 | `src/translate/DeepLEngine.h` | DeepL 引擎（用户自填 Key、高质量翻译） |
