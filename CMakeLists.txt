@@ -335,8 +335,6 @@ add_executable(QuickShot ${WIN32_OPTION}
         src/ocr/OcrDetPostprocess.h
         src/ocr/OcrRecPostprocess.cpp
         src/ocr/OcrRecPostprocess.h
-        src/ocr/OcrResultDialog.cpp
-        src/ocr/OcrResultDialog.h
 
         # 历史记录模块
         src/history/HistoryItem.h

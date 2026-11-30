@@ -344,7 +344,7 @@ TranslateOverlayWindow::TranslateOverlayWindow(const QPixmap &pixmap,
     , m_pixmap(pixmap)
     , m_texts(texts)
     , m_translatedTexts(translatedTexts)
-    , m_viewMode(Translation) {
+    , m_viewMode(translatedTexts.isEmpty() ? Original : Translation) {
     LOG_INFO(QString("TranslateOverlayWindow created, pixmap: %1x%2, segments: %3")
                  .arg(pixmap.width()).arg(pixmap.height()).arg(texts.size()));
 
@@ -353,22 +353,28 @@ TranslateOverlayWindow::TranslateOverlayWindow(const QPixmap &pixmap,
     setAttribute(Qt::WA_TranslucentBackground);
     setAttribute(Qt::WA_DeleteOnClose);
     setFocusPolicy(Qt::StrongFocus);
+    // 最小尺寸：保证标题栏、文本区和底部按钮都完整可见
+    setMinimumSize(360, 240);
 
     const TranslatePalette palette = translatePalette();
     m_windowBg = palette.windowBg;
     m_borderColor = palette.border;
 
-    // 初始尺寸：原图宽度 + 右侧文本栏宽度，并限制在屏幕可用区域内
+    // 初始尺寸：有原图时原图宽度 + 右侧文本栏宽度；纯文本时用固定舒适尺寸
     const int headerHeight = 42;
-    const int textPanelWidth = qBound(320, pixmap.width() / 2, 480);
-    int windowWidth = pixmap.width() + textPanelWidth;
-    int windowHeight = pixmap.height() + headerHeight;
-    if (QScreen *screen = QGuiApplication::primaryScreen()) {
-        const QRect available = screen->availableGeometry();
-        windowWidth = qMin(windowWidth, int(available.width() * 0.85));
-        windowHeight = qMin(windowHeight, int(available.height() * 0.85));
+    if (m_pixmap.isNull()) {
+        resize(520, 420);
+    } else {
+        const int textPanelWidth = qBound(320, pixmap.width() / 2, 480);
+        int windowWidth = pixmap.width() + textPanelWidth;
+        int windowHeight = pixmap.height() + headerHeight;
+        if (QScreen *screen = QGuiApplication::primaryScreen()) {
+            const QRect available = screen->availableGeometry();
+            windowWidth = qMin(windowWidth, int(available.width() * 0.85));
+            windowHeight = qMin(windowHeight, int(available.height() * 0.85));
+        }
+        resize(qMax(640, windowWidth), qMax(400, windowHeight));
     }
-    resize(qMax(640, windowWidth), qMax(400, windowHeight));
 
     TranslationManager *tm = TranslationManager::instance();
 
@@ -389,7 +395,11 @@ TranslateOverlayWindow::TranslateOverlayWindow(const QPixmap &pixmap,
     titleLayout->setContentsMargins(14, 0, 8, 0);
     titleLayout->setSpacing(8);
 
-    QLabel *titleLabel = new QLabel(tm->get("translate.resultTitle", "Translation"), titleBar);
+    QLabel *titleLabel = new QLabel(
+        m_translatedTexts.isEmpty()
+            ? tm->get("ocr.title", "Text Recognition Result")
+            : tm->get("translate.resultTitle", "Translation"), titleBar);
+    m_titleLabel = titleLabel;
     titleLabel->setStyleSheet(QString("background:transparent;color:%1;font-size:10pt;font-weight:600;")
                                   .arg(palette.textColor.name()));
     titleLayout->addWidget(titleLabel);
@@ -434,20 +444,23 @@ TranslateOverlayWindow::TranslateOverlayWindow(const QPixmap &pixmap,
 
     rootLayout->addWidget(titleBar);
 
-    // ============ 主体：左侧原图 / 右侧译文 ============
-    QSplitter *splitter = new QSplitter(Qt::Horizontal, this);
-    splitter->setObjectName("translateSplitter");
-    splitter->setHandleWidth(1);
-    splitter->setChildrenCollapsible(false);
-    splitter->setStyleSheet(QString("QSplitter#translateSplitter::handle{background:%1;}")
-                                .arg(palette.divider.name()));
-    rootLayout->addWidget(splitter, 1);
+    // ============ 主体：有原图时左侧原图 / 右侧文本，无原图时单栏文本 ============
+    QSplitter *splitter = nullptr;
+    if (!m_pixmap.isNull()) {
+        splitter = new QSplitter(Qt::Horizontal, this);
+        splitter->setObjectName("translateSplitter");
+        splitter->setHandleWidth(1);
+        splitter->setChildrenCollapsible(false);
+        splitter->setStyleSheet(QString("QSplitter#translateSplitter::handle{background:%1;}")
+                                    .arg(palette.divider.name()));
+        rootLayout->addWidget(splitter, 1);
 
-    m_imageView = new TranslateImageView(pixmap, palette.imageBg, kWindowRadius, splitter);
-    m_imageView->setMinimumWidth(120);
-    m_imageView->installEventFilter(this);
+        m_imageView = new TranslateImageView(pixmap, palette.imageBg, kWindowRadius, splitter);
+        m_imageView->setMinimumWidth(120);
+        m_imageView->installEventFilter(this);
+    }
 
-    QWidget *textPanel = new QWidget(splitter);
+    QWidget *textPanel = new QWidget(splitter ? static_cast<QWidget*>(splitter) : this);
     textPanel->setObjectName("translateTextPanel");
     textPanel->setMinimumWidth(240);
     // 面板本身不铺底色：底色由文本区与底部操作栏分别绘制，避免方块盖住右下圆角
@@ -472,8 +485,9 @@ TranslateOverlayWindow::TranslateOverlayWindow(const QPixmap &pixmap,
     separator->setStyleSheet(QString("background:%1;").arg(palette.divider.name()));
     textLayout->addWidget(separator);
 
-    // 底部操作栏：复制全文 / 另存为图片 / 右下角缩放抓手
-    QWidget *actionBar = new QWidget(textPanel);
+    // 底部操作栏：复制全文 / 翻译 / 另存为图片 / 右下角缩放抓手
+    m_actionBar = new QWidget(textPanel);
+    QWidget *actionBar = m_actionBar;
     actionBar->setStyleSheet(QString("background:%1;border-bottom-right-radius:%2px;")
                                  .arg(palette.windowBg.name()).arg(kWindowRadius));
     QHBoxLayout *actionLayout = new QHBoxLayout(actionBar);
@@ -481,15 +495,30 @@ TranslateOverlayWindow::TranslateOverlayWindow(const QPixmap &pixmap,
     actionLayout->setSpacing(6);
     actionLayout->addStretch();
 
+    const bool ocrMode = m_translatedTexts.isEmpty();
     QToolButton *copyButton = createActionButton(
-        ":/icons/copy.svg", tm->get("translate.copyAll", "Copy All"), palette, actionBar);
-    connect(copyButton, &QToolButton::clicked, this, &TranslateOverlayWindow::copyTranslation);
+        ":/icons/copy.svg",
+        ocrMode ? tm->get("ocr.copy", "Copy") : tm->get("translate.copyAll", "Copy All"),
+        palette, actionBar);
+    connect(copyButton, &QToolButton::clicked, this, [this, ocrMode]() {
+        // OCR 形态下复制原文，翻译形态下复制译文
+        if (ocrMode) copyOriginal(); else copyTranslation();
+    });
     actionLayout->addWidget(copyButton);
 
-    QToolButton *saveButton = createActionButton(
+    // 翻译按钮：仅在尚无译文（OCR 结果形态）时显示
+    m_translateButton = createActionButton(
+        ":/icons/translate.svg", tm->get("ocr.translate", "Translate"), palette, actionBar);
+    m_translateButton->setVisible(ocrMode);
+    connect(m_translateButton, &QToolButton::clicked, this, &TranslateOverlayWindow::requestTranslate);
+    actionLayout->addWidget(m_translateButton);
+
+    // 另存为图片：仅在具备原图时显示
+    m_saveButton = createActionButton(
         ":/icons/save.svg", tm->get("translate.saveAsImage", "Save as Image"), palette, actionBar);
-    connect(saveButton, &QToolButton::clicked, this, &TranslateOverlayWindow::saveAsImage);
-    actionLayout->addWidget(saveButton);
+    m_saveButton->setVisible(!m_pixmap.isNull());
+    connect(m_saveButton, &QToolButton::clicked, this, &TranslateOverlayWindow::saveAsImage);
+    actionLayout->addWidget(m_saveButton);
 
     QSizeGrip *sizeGrip = new QSizeGrip(actionBar);
     sizeGrip->setFixedSize(16, 16);
@@ -497,13 +526,26 @@ TranslateOverlayWindow::TranslateOverlayWindow(const QPixmap &pixmap,
 
     textLayout->addWidget(actionBar);
 
-    splitter->setStretchFactor(0, 1);
-    splitter->setStretchFactor(1, 0);
-    splitter->setSizes(QList<int>() << qMax(120, width() - textPanelWidth - 2)
-                                    << textPanelWidth);
+    if (splitter) {
+        splitter->setStretchFactor(0, 1);
+        splitter->setStretchFactor(1, 0);
+        const int textPanelWidth = qBound(320, pixmap.width() / 2, 480);
+        splitter->setSizes(QList<int>() << qMax(120, width() - textPanelWidth - 2)
+                                        << textPanelWidth);
+    } else {
+        // 纯文本单栏：文本面板铺满主体
+        rootLayout->addWidget(textPanel, 1);
+    }
 
     // 右侧文本按当前视图模式填充
     updateTextContent();
+
+    // 边缘拖拽缩放：主要子控件铺满窗口，边缘按下事件会先落到它们身上，
+    // 统一安装事件过滤器在 eventFilter 里识别边缘并接管
+    const QList<QWidget *> resizeWatchers = {titleBar, textPanel, actionBar};
+    for (QWidget *watcher : resizeWatchers) {
+        watcher->installEventFilter(this);
+    }
 
     // ESC 关闭（无论焦点在窗口还是文本编辑框都生效）
     QShortcut *escShortcut = new QShortcut(QKeySequence(Qt::Key_Escape), this);
@@ -571,7 +613,10 @@ void TranslateOverlayWindow::updateTextContent() {
     }
     case Translation:
     default:
-        m_textView->setPlainText(m_translatedTexts.join("\n\n"));
+        // 无译文（OCR 结果形态）时回退显示原文，避免空白
+        m_textView->setPlainText(m_translatedTexts.isEmpty()
+                                     ? m_texts.join("\n\n")
+                                     : m_translatedTexts.join("\n\n"));
         break;
     }
 }
@@ -617,43 +662,54 @@ void TranslateOverlayWindow::showContextMenu(const QPoint &globalPos) {
     menu.setAttribute(Qt::WA_TranslucentBackground);
     menu.setStyleSheet(StyleManager::getMenuStyle());
 
-    // 视图模式切换（单选，仅影响右侧文本内容）
-    QMenu *viewMenu = menu.addMenu(tm->get("translate.viewMode", "View"));
-    QActionGroup *viewGroup = new QActionGroup(&menu);
-    viewGroup->setExclusive(true);
+    // 视图模式切换（单选，仅影响右侧文本内容）；无译文时只有原文可切换，整组隐藏
+    const bool hasTranslation = !m_translatedTexts.isEmpty();
+    if (hasTranslation) {
+        QMenu *viewMenu = menu.addMenu(tm->get("translate.viewMode", "View"));
+        QActionGroup *viewGroup = new QActionGroup(&menu);
+        viewGroup->setExclusive(true);
 
-    QAction *actOriginal = viewMenu->addAction(tm->get("translate.viewOriginal"));
-    actOriginal->setCheckable(true);
-    actOriginal->setChecked(m_viewMode == Original);
-    viewGroup->addAction(actOriginal);
+        QAction *actOriginal = viewMenu->addAction(tm->get("translate.viewOriginal"));
+        actOriginal->setCheckable(true);
+        actOriginal->setChecked(m_viewMode == Original);
+        viewGroup->addAction(actOriginal);
 
-    QAction *actTranslation = viewMenu->addAction(tm->get("translate.viewTranslation"));
-    actTranslation->setCheckable(true);
-    actTranslation->setChecked(m_viewMode == Translation);
-    viewGroup->addAction(actTranslation);
+        QAction *actTranslation = viewMenu->addAction(tm->get("translate.viewTranslation"));
+        actTranslation->setCheckable(true);
+        actTranslation->setChecked(m_viewMode == Translation);
+        viewGroup->addAction(actTranslation);
 
-    QAction *actBoth = viewMenu->addAction(tm->get("translate.viewBoth"));
-    actBoth->setCheckable(true);
-    actBoth->setChecked(m_viewMode == Both);
-    viewGroup->addAction(actBoth);
+        QAction *actBoth = viewMenu->addAction(tm->get("translate.viewBoth"));
+        actBoth->setCheckable(true);
+        actBoth->setChecked(m_viewMode == Both);
+        viewGroup->addAction(actBoth);
 
-    connect(actOriginal, &QAction::triggered, this, [this]() { setViewMode(Original); });
-    connect(actTranslation, &QAction::triggered, this, [this]() { setViewMode(Translation); });
-    connect(actBoth, &QAction::triggered, this, [this]() { setViewMode(Both); });
+        connect(actOriginal, &QAction::triggered, this, [this]() { setViewMode(Original); });
+        connect(actTranslation, &QAction::triggered, this, [this]() { setViewMode(Translation); });
+        connect(actBoth, &QAction::triggered, this, [this]() { setViewMode(Both); });
 
-    menu.addSeparator();
+        menu.addSeparator();
+    }
 
     // 复制原文
     QAction *copyOriginalAction = menu.addAction(tm->get("translate.copyOriginal", "Copy Original"));
     connect(copyOriginalAction, &QAction::triggered, this, &TranslateOverlayWindow::copyOriginal);
 
-    // 复制译文
-    QAction *copyTranslationAction = menu.addAction(tm->get("translate.copyTranslation"));
-    connect(copyTranslationAction, &QAction::triggered, this, &TranslateOverlayWindow::copyTranslation);
+    // 复制译文（无译文时不提供）
+    if (hasTranslation) {
+        QAction *copyTranslationAction = menu.addAction(tm->get("translate.copyTranslation"));
+        connect(copyTranslationAction, &QAction::triggered, this, &TranslateOverlayWindow::copyTranslation);
+    } else {
+        // OCR 结果形态：提供翻译入口，与底部"翻译"按钮一致
+        QAction *translateAction = menu.addAction(tm->get("ocr.translate", "Translate"));
+        connect(translateAction, &QAction::triggered, this, &TranslateOverlayWindow::requestTranslate);
+    }
 
-    // 另存为图片
-    QAction *saveAction = menu.addAction(tm->get("translate.saveAsImage", "Save as Image"));
-    connect(saveAction, &QAction::triggered, this, &TranslateOverlayWindow::saveAsImage);
+    // 另存为图片（无原图时不提供）
+    if (!m_pixmap.isNull()) {
+        QAction *saveAction = menu.addAction(tm->get("translate.saveAsImage", "Save as Image"));
+        connect(saveAction, &QAction::triggered, this, &TranslateOverlayWindow::saveAsImage);
+    }
 
     menu.addSeparator();
 
@@ -672,6 +728,47 @@ void TranslateOverlayWindow::showContextMenu(const QPoint &globalPos) {
  * @author chiangyang
  */
 bool TranslateOverlayWindow::eventFilter(QObject *watched, QEvent *event) {
+    // 子控件铺满窗口，边缘的按下/拖动/释放事件会先到达它们：
+    // 这里按窗口局部坐标判断是否落在边缘区，命中则接管为窗口缩放
+    auto *widget = qobject_cast<QWidget *>(watched);
+    if (widget) {
+        if (event->type() == QEvent::MouseButtonPress) {
+            auto *mouseEvent = static_cast<QMouseEvent *>(event);
+            if (mouseEvent->button() == Qt::LeftButton) {
+                const QPoint pos = mapFromGlobal(mouseEvent->globalPosition().toPoint());
+                const ResizeEdge edge = edgeAt(pos);
+                if (edge != ResizeEdge::None) {
+                    m_isResizing = true;
+                    m_resizeEdge = edge;
+                    m_resizeStartGeo = geometry();
+                    m_resizeStartGlobal = mouseEvent->globalPosition().toPoint();
+                    return true;
+                }
+            }
+        } else if (event->type() == QEvent::MouseMove) {
+            auto *mouseEvent = static_cast<QMouseEvent *>(event);
+            if (m_isResizing) {
+                setGeometry(resizedGeometry(mouseEvent->globalPosition().toPoint()));
+                return true;
+            }
+            // 非拖拽时给出边缘调整光标提示；离开边缘恢复默认光标
+            // （文本区自身的 I 形光标由其控件维护，这里不要强制覆盖）
+            const QPoint pos = mapFromGlobal(mouseEvent->globalPosition().toPoint());
+            const ResizeEdge edge = edgeAt(pos);
+            if (edge != ResizeEdge::None) {
+                setCursor(cursorForEdge(edge));
+            } else {
+                unsetCursor();
+            }
+        } else if (event->type() == QEvent::MouseButtonRelease) {
+            if (m_isResizing) {
+                m_isResizing = false;
+                m_resizeEdge = ResizeEdge::None;
+                return true;
+            }
+        }
+    }
+
     if (event->type() == QEvent::ContextMenu
         && (watched == m_imageView
             || (m_textView && watched == m_textView->viewport()))) {
@@ -680,6 +777,220 @@ bool TranslateOverlayWindow::eventFilter(QObject *watched, QEvent *event) {
         return true;
     }
     return QWidget::eventFilter(watched, event);
+}
+
+/**
+ * @brief 获取指定点（窗口局部坐标）落在哪条边缘
+ * @param pos 窗口局部坐标
+ * @author chiangyang
+ */
+TranslateOverlayWindow::ResizeEdge TranslateOverlayWindow::edgeAt(const QPoint &pos) const {
+    const int margin = 10;
+    const int x = pos.x();
+    const int y = pos.y();
+    const bool nearLeft = x < margin;
+    const bool nearRight = x > width() - margin;
+    const bool nearTop = y < margin;
+    const bool nearBottom = y > height() - margin;
+
+    if (nearTop && nearLeft) return ResizeEdge::TopLeft;
+    if (nearTop && nearRight) return ResizeEdge::TopRight;
+    if (nearBottom && nearLeft) return ResizeEdge::BottomLeft;
+    if (nearBottom && nearRight) return ResizeEdge::BottomRight;
+    if (nearLeft) return ResizeEdge::Left;
+    if (nearRight) return ResizeEdge::Right;
+    if (nearTop) return ResizeEdge::Top;
+    if (nearBottom) return ResizeEdge::Bottom;
+    return ResizeEdge::None;
+}
+
+/**
+ * @brief 根据边缘类型获取对应光标形状
+ * @param edge 边缘类型
+ * @author chiangyang
+ */
+Qt::CursorShape TranslateOverlayWindow::cursorForEdge(ResizeEdge edge) const {
+    switch (edge) {
+    case ResizeEdge::Left:
+    case ResizeEdge::Right:
+        return Qt::SizeHorCursor;
+    case ResizeEdge::Top:
+    case ResizeEdge::Bottom:
+        return Qt::SizeVerCursor;
+    case ResizeEdge::TopLeft:
+    case ResizeEdge::BottomRight:
+        return Qt::SizeFDiagCursor;
+    case ResizeEdge::TopRight:
+    case ResizeEdge::BottomLeft:
+        return Qt::SizeBDiagCursor;
+    default:
+        return Qt::ArrowCursor;
+    }
+}
+
+/**
+ * @brief 依据当前全局鼠标位置计算调整后的窗口几何（含最小尺寸钳制）
+ * @param globalPos 当前全局鼠标位置
+ * @author chiangyang
+ */
+QRect TranslateOverlayWindow::resizedGeometry(const QPoint &globalPos) const {
+    const QPoint delta = globalPos - m_resizeStartGlobal;
+    QRect geo = m_resizeStartGeo;
+    switch (m_resizeEdge) {
+    case ResizeEdge::TopLeft:     geo.setTopLeft(geo.topLeft() + delta); break;
+    case ResizeEdge::TopRight:    geo.setTopRight(geo.topRight() + delta); break;
+    case ResizeEdge::BottomLeft:  geo.setBottomLeft(geo.bottomLeft() + delta); break;
+    case ResizeEdge::BottomRight: geo.setBottomRight(geo.bottomRight() + delta); break;
+    case ResizeEdge::Top:         geo.setTop(geo.top() + delta.y()); break;
+    case ResizeEdge::Bottom:      geo.setBottom(geo.bottom() + delta.y()); break;
+    case ResizeEdge::Left:        geo.setLeft(geo.left() + delta.x()); break;
+    case ResizeEdge::Right:       geo.setRight(geo.right() + delta.x()); break;
+    default: break;
+    }
+    // 最小尺寸约束（按拖拽方向夹取，避免边反转）
+    const bool fromLeft = (m_resizeEdge == ResizeEdge::Left || m_resizeEdge == ResizeEdge::TopLeft
+                           || m_resizeEdge == ResizeEdge::BottomLeft);
+    const bool fromTop = (m_resizeEdge == ResizeEdge::Top || m_resizeEdge == ResizeEdge::TopLeft
+                          || m_resizeEdge == ResizeEdge::TopRight);
+    const int minW = 360;
+    const int minH = 240;
+    if (geo.width() < minW) {
+        if (fromLeft) geo.setLeft(geo.right() - minW);
+        else geo.setRight(geo.left() + minW);
+    }
+    if (geo.height() < minH) {
+        if (fromTop) geo.setTop(geo.bottom() - minH);
+        else geo.setBottom(geo.top() + minH);
+    }
+    return geo;
+}
+
+/**
+ * @brief 鼠标按下：窗口自身空白处也可发起边缘缩放
+ * @param event 鼠标事件
+ * @author chiangyang
+ */
+void TranslateOverlayWindow::mousePressEvent(QMouseEvent *event) {
+    if (event->button() == Qt::LeftButton) {
+        const ResizeEdge edge = edgeAt(event->position().toPoint());
+        if (edge != ResizeEdge::None) {
+            m_isResizing = true;
+            m_resizeEdge = edge;
+            m_resizeStartGeo = geometry();
+            m_resizeStartGlobal = event->globalPosition().toPoint();
+            return;
+        }
+    }
+    QWidget::mousePressEvent(event);
+}
+
+/**
+ * @brief 鼠标移动：拖拽中调整窗口大小，否则更新边缘光标
+ * @param event 鼠标事件
+ * @author chiangyang
+ */
+void TranslateOverlayWindow::mouseMoveEvent(QMouseEvent *event) {
+    if (m_isResizing) {
+        setGeometry(resizedGeometry(event->globalPosition().toPoint()));
+        return;
+    }
+    const ResizeEdge edge = edgeAt(event->position().toPoint());
+    if (edge != ResizeEdge::None) {
+        setCursor(cursorForEdge(edge));
+    } else {
+        unsetCursor();
+    }
+    QWidget::mouseMoveEvent(event);
+}
+
+/**
+ * @brief 鼠标释放：结束缩放
+ * @param event 鼠标事件
+ * @author chiangyang
+ */
+void TranslateOverlayWindow::mouseReleaseEvent(QMouseEvent *event) {
+    if (event->button() == Qt::LeftButton && m_isResizing) {
+        m_isResizing = false;
+        m_resizeEdge = ResizeEdge::None;
+        return;
+    }
+    QWidget::mouseReleaseEvent(event);
+}
+
+/**
+ * @brief 鼠标离开窗口：复位缩放光标
+ * @param event 离开事件
+ * @author chiangyang
+ */
+void TranslateOverlayWindow::leaveEvent(QEvent *event) {
+    if (!m_isResizing) {
+        unsetCursor();
+    }
+    QWidget::leaveEvent(event);
+}
+
+/**
+ * @brief 按当前有无译文/原图刷新标题、按钮与语言下拉可见性
+ * @author chiangyang
+ */
+void TranslateOverlayWindow::updateWindowState() {
+    const bool hasTranslation = !m_translatedTexts.isEmpty();
+    if (m_titleLabel) {
+        TranslationManager *tm = TranslationManager::instance();
+        m_titleLabel->setText(hasTranslation
+                                  ? tm->get("translate.resultTitle", "Translation")
+                                  : tm->get("ocr.title", "Text Recognition Result"));
+    }
+    if (m_translateButton) {
+        m_translateButton->setVisible(!hasTranslation);
+    }
+    if (m_saveButton) {
+        m_saveButton->setVisible(!m_pixmap.isNull());
+    }
+}
+
+/**
+ * @brief 发起翻译：隐私确认 → 批量翻译 → 成功后就地切换为译文视图
+ * @author chiangyang
+ */
+void TranslateOverlayWindow::requestTranslate() {
+    if (m_texts.isEmpty() || m_retranslating) return;
+
+    TranslationManager *tm = TranslationManager::instance();
+    m_retranslating = true;
+    if (m_textView) {
+        m_textView->setPlainText(tm->get("translate.translating", "Translating..."));
+    }
+
+    TranslateService::checkEnabledAndPrivacyAsync(this, QRect(), [this](bool allowed) {
+        if (!allowed) {
+            m_retranslating = false;
+            updateTextContent();
+            return;
+        }
+        TranslateService *service = TranslateService::instance();
+        connect(service, &TranslateService::batchFinished, this,
+                [this, service](const QStringList &translatedTexts) {
+            if (!m_retranslating) return;
+            m_retranslating = false;
+            disconnect(service, nullptr, this, nullptr);
+            m_translatedTexts = translatedTexts;
+            m_viewMode = Translation;
+            updateTextContent();
+            updateWindowState();
+        });
+        connect(service, &TranslateService::failed, this,
+                [this, service](TranslateEngine::TranslateError code, const QString &) {
+            if (!m_retranslating) return;
+            m_retranslating = false;
+            disconnect(service, nullptr, this, nullptr);
+            if (m_textView) {
+                m_textView->setPlainText(TranslateService::errorMessage(code));
+            }
+        });
+        service->translateBatch(m_texts, QString(), m_currentTargetLang);
+        LOG_INFO("TranslateOverlayWindow: in-place translation started");
+    });
 }
 
 /**
@@ -727,7 +1038,9 @@ void TranslateOverlayWindow::saveAsImage() {
  * @author chiangyang
  */
 void TranslateOverlayWindow::retranslateTo(const QString &langCode) {
-    if (m_texts.isEmpty() || !m_textView) return;
+    // OCR 结果形态尚未翻译过：这里只记录目标语言，等用户点"翻译"时再走隐私确认，
+    // 避免切换语言绕过隐私提示直接发起网络请求
+    if (m_texts.isEmpty() || !m_textView || !hasTranslation()) return;
 
     TranslateService *service = TranslateService::instance();
     // 丢弃上一次切换遗留的连接，避免多次切换后回调叠加

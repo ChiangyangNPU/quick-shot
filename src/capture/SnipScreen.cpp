@@ -20,7 +20,6 @@
 #include "../shortcut/AnnotationShortcutController.h"
 #include "../ocr/OcrEngine.h"
 #include "../ocr/OcrAsyncHelper.h"
-#include "../ocr/OcrResultDialog.h"
 #include "../translate/TranslateService.h"
 #include "../widgets/TranslateOverlayWindow.h"
 #include "../translate/TranslateEngine.h"
@@ -1106,18 +1105,19 @@ void SnipScreen::performOcr(const QPixmap &pixmap) {
 
     OcrAsync::run(this, pixmap.toImage(), localSel,
                   [this, sel, pixmap](const OcrEngine::OcrResult &result) {
-        // 提供翻译上下文：结果框内点"翻译"走专用翻译结果窗口（左侧原图 + 右侧译文）
-        OcrResultDialog::TranslateContext ctx;
-        ctx.pixmap = pixmap;
-        ctx.texts = result.texts;
-        ctx.overlayPos = sel.topLeft();
-        auto *dialog = new OcrResultDialog(result, nullptr, &ctx);
-        // 将弹框居中在选区（弹框是独立窗口，使用全局坐标）
-        dialog->adjustSize();
-        int dx = sel.x() + (sel.width() - dialog->width()) / 2;
-        int dy = sel.y() + (sel.height() - dialog->height()) / 2;
-        dialog->move(dx, dy);
-        dialog->show();
+        // 统一结果窗口（与翻译结果同一窗口类）：左侧原图 + 右侧识别文本，
+        // 窗口内点"翻译"即可就地切换为译文（原文/译文/对照）
+        auto *win = new TranslateOverlayWindow(pixmap, result.texts, QStringList());
+        int dx = sel.x() + (sel.width() - win->width()) / 2;
+        int dy = sel.y() + (sel.height() - win->height()) / 2;
+        // 夹取到所在屏幕可用区域，避免窗口尺寸大于选区时跑出屏幕
+        if (QScreen *screen = QGuiApplication::screenAt(sel.center())) {
+            const QRect available = screen->availableGeometry();
+            dx = qBound(available.left(), dx, qMax(available.left(), available.right() - win->width()));
+            dy = qBound(available.top(), dy, qMax(available.top(), available.bottom() - win->height()));
+        }
+        win->move(dx, dy);
+        win->show();
         // 识别结果已在独立弹窗呈现，退出截图会话：截图覆盖层是
         // NSPopUpMenuWindowLevel(101)，若不退出会完全挡住弹窗内的次级对话框
         // （如翻译隐私确认框仅为普通窗口级），导致翻译等操作无法完成。

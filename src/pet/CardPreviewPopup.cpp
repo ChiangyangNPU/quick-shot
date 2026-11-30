@@ -3,10 +3,9 @@
 #include "../core/TranslationManager.h"
 #include "../core/StyleManager.h"
 #include "../widgets/PinWindow.h"
-#include "../widgets/TranslateOverlayWindow.h"
 #include "../ocr/OcrEngine.h"
 #include "../ocr/OcrAsyncHelper.h"
-#include "../ocr/OcrResultDialog.h"
+#include "../widgets/TranslateOverlayWindow.h"
 #include "../translate/TranslateService.h"
 #include "../translate/TranslateEngine.h"
 #include "../history/ClipboardMonitor.h"
@@ -211,17 +210,12 @@ void CardPreviewPopup::contextMenuEvent(QContextMenuEvent *event) {
     } else if (chosen == ocrAction) {
         OcrAsync::run(host, image.toImage(), QRect(),
                       [host, centerGlobal, image](const OcrEngine::OcrResult &result) {
-            // 提供翻译上下文：结果框内点"翻译"走专用翻译结果窗口
-            OcrResultDialog::TranslateContext ctx;
-            ctx.pixmap = image;
-            ctx.texts = result.texts;
-            ctx.overlayPos = centerGlobal - QPoint(image.width() / 2, image.height() / 2);
-            auto *dialog = new OcrResultDialog(result, nullptr, &ctx);
-            dialog->adjustSize();
+            // 统一结果窗口：左侧原图 + 右侧识别文本，窗口内可点"翻译"
+            auto *win = new TranslateOverlayWindow(image, result.texts, QStringList());
             if (QScreen *s = QGuiApplication::screenAt(centerGlobal)) {
-                dialog->move(s->availableGeometry().center() - dialog->rect().center());
+                win->move(s->availableGeometry().center() - win->rect().center());
             }
-            dialog->show();
+            win->show();
         });
     } else if (chosen == translateAction) {
         // 隐私提示用异步确认（Windows 上模态弹框关闭会破坏置顶窗口的鼠标派发；
@@ -251,14 +245,13 @@ void CardPreviewPopup::contextMenuEvent(QContextMenuEvent *event) {
                 TranslateService *ts = TranslateService::instance();
                 connect(ts, &TranslateService::finished, hostGuard,
                         [centerGlobal](const QString &, const QString &translated) {
-                    OcrEngine::OcrResult r;
-                    r.texts = {translated};
-                    auto *dialog = new OcrResultDialog(r);
-                    dialog->adjustSize();
+                    // 统一结果窗口（纯文本单栏形态）：文本翻译无原图，直接展示译文
+                    auto *win = new TranslateOverlayWindow(QPixmap(), QStringList{translated},
+                                                           QStringList());
                     if (QScreen *s = QGuiApplication::screenAt(centerGlobal)) {
-                        dialog->move(s->availableGeometry().center() - dialog->rect().center());
+                        win->move(s->availableGeometry().center() - win->rect().center());
                     }
-                    dialog->show();
+                    win->show();
                 }, Qt::SingleShotConnection);
                 connect(ts, &TranslateService::failed, hostGuard,
                         [hostGuard](TranslateEngine::TranslateError code, const QString &) {

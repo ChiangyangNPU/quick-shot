@@ -91,6 +91,27 @@ public:
      */
     ViewMode viewMode() const;
 
+    /**
+     * @brief 是否具备原图（无原图时为纯文本单栏形态）
+     * @author chiangyang
+     */
+    bool hasPixmap() const { return !m_pixmap.isNull(); }
+
+    /**
+     * @brief 是否已具备译文（无译文时即 OCR 结果形态，提供"翻译"操作）
+     * @author chiangyang
+     */
+    bool hasTranslation() const { return !m_translatedTexts.isEmpty(); }
+
+    /**
+     * @brief 发起翻译：隐私确认 → 批量翻译 → 成功后就地切换为译文视图
+     *
+     * 用于 OCR 结果形态（构造时译文为空）：翻译完成后更新译文并刷新视图，
+     * 不新开窗口，因此 OCR 结果与翻译结果共用同一个窗口。
+     * @author chiangyang
+     */
+    void requestTranslate();
+
 protected:
     /**
      * @brief 绘制事件：绘制窗口背景与边框
@@ -119,7 +140,49 @@ protected:
      */
     bool eventFilter(QObject *watched, QEvent *event) override;
 
+    /**
+     * @brief 鼠标事件：窗口边缘拖拽调整大小（缩放手势，与 OCR 结果框一致）
+     * @author chiangyang
+     */
+    void mousePressEvent(QMouseEvent *event) override;
+    void mouseMoveEvent(QMouseEvent *event) override;
+    void mouseReleaseEvent(QMouseEvent *event) override;
+    void leaveEvent(QEvent *event) override;
+
 private:
+    /**
+     * @brief 调整大小的边缘类型（8 向）
+     * @author chiangyang
+     */
+    enum class ResizeEdge {
+        None, Left, Right, Top, Bottom, TopLeft, TopRight, BottomLeft, BottomRight
+    };
+
+    /**
+     * @brief 获取指定点（窗口局部坐标）的边缘类型
+     * @author chiangyang
+     */
+    ResizeEdge edgeAt(const QPoint &pos) const;
+
+    /**
+     * @brief 根据边缘类型获取对应光标
+     * @author chiangyang
+     */
+    Qt::CursorShape cursorForEdge(ResizeEdge edge) const;
+
+    /**
+     * @brief 依据当前全局鼠标位置计算调整后的窗口几何（含最小尺寸钳制）
+     * @param globalPos 当前全局鼠标位置
+     * @author chiangyang
+     */
+    QRect resizedGeometry(const QPoint &globalPos) const;
+
+    /**
+     * @brief 按当前有无译文/原图刷新标题、按钮与菜单可用状态
+     * @author chiangyang
+     */
+    void updateWindowState();
+
     /**
      * @brief 根据当前视图模式刷新右侧文本内容
      * @author chiangyang
@@ -174,6 +237,17 @@ private:
     QComboBox *m_langCombo = nullptr;          ///< 标题栏目标语言切换器
     QString m_currentTargetLang;               ///< 当前目标语言代码
     bool m_retranslating = false;              ///< 是否正在按新语言重新翻译
+
+    QLabel *m_titleLabel = nullptr;            ///< 标题文本
+    QToolButton *m_translateButton = nullptr;  ///< 翻译按钮（无译文时显示）
+    QToolButton *m_saveButton = nullptr;       ///< 另存为图片按钮（有原图时显示）
+    QWidget *m_actionBar = nullptr;            ///< 底部操作栏
+
+    // 边缘拖拽调整大小
+    bool m_isResizing = false;                 ///< 是否正在调整大小
+    ResizeEdge m_resizeEdge = ResizeEdge::None;///< 当前调整的边缘
+    QRect m_resizeStartGeo;                    ///< 调整前的窗口几何
+    QPoint m_resizeStartGlobal;                ///< 调整起始位置（全局坐标）
 };
 
 #endif // TRANSLATEOVERLAYWINDOW_H

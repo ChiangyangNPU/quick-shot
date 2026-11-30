@@ -11,7 +11,6 @@
 #include "../shortcut/AnnotationShortcutController.h"
 #include "../ocr/OcrEngine.h"
 #include "../ocr/OcrAsyncHelper.h"
-#include "../ocr/OcrResultDialog.h"
 #include "../translate/TranslateService.h"
 #include "TranslateOverlayWindow.h"
 #include "../translate/TranslateEngine.h"
@@ -490,16 +489,11 @@ void PinWindow::contextMenuEvent(QContextMenuEvent *event) {
         // 异步 OCR：加载提示/无文本提示由公共助手处理，弹框居中在贴图窗口
         OcrAsync::run(this, m_pixmap.toImage(), QRect(),
                       [this](const OcrEngine::OcrResult &result) {
-            // 提供翻译上下文：结果框内点"翻译"走专用翻译结果窗口
-            OcrResultDialog::TranslateContext ctx;
-            ctx.pixmap = m_pixmap;
-            ctx.texts = result.texts;
-            ctx.overlayPos = mapToGlobal(QPoint(0, 0));
-            auto *dialog = new OcrResultDialog(result, nullptr, &ctx);
-            dialog->adjustSize();
-            dialog->move(x() + (width() - dialog->width()) / 2,
-                         y() + (height() - dialog->height()) / 2);
-            dialog->show();
+            // 统一结果窗口：左侧原图 + 右侧识别文本，窗口内可点"翻译"
+            auto *win = new TranslateOverlayWindow(m_pixmap, result.texts, QStringList());
+            win->move(x() + (width() - win->width()) / 2,
+                      y() + (height() - win->height()) / 2);
+            win->show();
         });
     });
 
