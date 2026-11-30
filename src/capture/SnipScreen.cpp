@@ -1113,6 +1113,11 @@ void SnipScreen::performOcr(const QPixmap &pixmap) {
         int dy = sel.y() + (sel.height() - dialog->height()) / 2;
         dialog->move(dx, dy);
         dialog->show();
+        // 识别结果已在独立弹窗呈现，退出截图会话：截图覆盖层是
+        // NSPopUpMenuWindowLevel(101)，若不退出会完全挡住弹窗内的次级对话框
+        // （如翻译隐私确认框仅为普通窗口级），导致翻译等操作无法完成。
+        // 与翻译流程（performTranslate 完成后 exit()）保持一致。
+        exit();
     });
 }
 
