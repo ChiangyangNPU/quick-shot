@@ -403,22 +403,6 @@ public:
     static QString getOcrLoadingLabelStyle();
 
     /**
-     * @brief 获取OCR结果文本显示框样式
-     * @return OCR结果文本显示框样式字符串
-     * @note 使用位置: OcrResultDialog（OCR识别结果文本显示区域）
-     * @author chiangyang
-     */
-    static QString getOcrResultTextStyle();
-
-    /**
-     * @brief 获取OCR结果标题样式
-     * @return OCR结果标题样式字符串
-     * @note 使用位置: OcrResultDialog（OCR识别结果标题）
-     * @author chiangyang
-     */
-    static QString getOcrResultTitleStyle();
-
-    /**
      * @brief 获取应用名称标签样式
      * @return 应用名称标签样式字符串
      * @note 使用位置: SettingsWindow（设置窗口中的应用名称标签）

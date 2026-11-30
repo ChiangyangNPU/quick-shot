@@ -72,7 +72,7 @@ cmbTheme 切换 → StyleManager::applyTheme(theme, cm)
 
 ### 5. get*Style() 硬编码"白底黑字"主题化
 
-对 `getPathEditStyle/getKeySequenceEditStyle/getSettingsCheckBoxStyle/getSettingsComboBoxStyle/getGroupBoxStyle/getMenuStyle/getMessageBoxStyle/getOcrResultTextStyle/getColorButtonStyle/getComboBoxStyle` 加 `const bool dark = (themeMode()==ThemeMode::Dark)` 分支填值（深色：底 `#1a1a1e`/`#2a2a2e`、字 `#f2f2f2`、边 `rgba(255,255,255,55~160)`）。这些派生色不进 colorSettingTable，避免表膨胀。
+对 `getPathEditStyle/getKeySequenceEditStyle/getSettingsCheckBoxStyle/getSettingsComboBoxStyle/getGroupBoxStyle/getMenuStyle/getMessageBoxStyle/getColorButtonStyle/getComboBoxStyle` 加 `const bool dark = (themeMode()==ThemeMode::Dark)` 分支填值（深色：底 `#1a1a1e`/`#2a2a2e`、字 `#f2f2f2`、边 `rgba(255,255,255,55~160)`）。这些派生色不进 colorSettingTable，避免表膨胀。
 
 ### 6. SVG 图标染色
 

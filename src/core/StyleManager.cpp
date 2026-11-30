@@ -1121,26 +1121,6 @@ QString StyleManager::getOcrLoadingLabelStyle() {
         return "background-color: rgba(0,0,0,180); color: white; padding: 0.57em 0.95em; border-radius: 0.29em; font-size: 10pt;";
 }
 
-QString StyleManager::getOcrResultTextStyle() {
-        const bool dark = (themeMode() == ThemeMode::Dark);
-        return QString(
-            "QTextEdit {"
-            "    background-color: %1;"
-            "    color: %2;"
-            "    border: 1px solid %3;"
-            "    border-radius: 0.3em;"
-            "    padding: 0.5em;"
-            "    font-size: 14pt;"
-            "}"
-        ).arg(dark ? QStringLiteral("#1a1a1e") : QStringLiteral("#ffffff"))
-         .arg(dark ? QStringLiteral("#f2f2f2") : QStringLiteral("#333333"))
-         .arg(dark ? QStringLiteral("rgba(255,255,255,55)") : QStringLiteral("#cccccc"));
-}
-
-QString StyleManager::getOcrResultTitleStyle() {
-        return "font-size: 10pt; font-weight: bold;";
-}
-
 QString StyleManager::getAppNameLabelStyle() {
         return "font-size: 12pt; font-weight: bold;";
 }

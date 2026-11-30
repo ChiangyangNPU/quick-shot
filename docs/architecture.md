@@ -993,8 +993,6 @@ classDiagram
         +getRecordTimerLabelStyle()
         +getPinHintLabelStyle()
         +getOcrLoadingLabelStyle()
-        +getOcrResultTextStyle()
-        +getOcrResultTitleStyle()
         +getAppNameLabelStyle()
         +getMenuStyle()
         +getWindowStyle()
@@ -2250,7 +2248,7 @@ flowchart TD
 
 #### 6.16.4 get*Style() 的 dark 分支与图标染色
 
-- `getPathEditStyle`/`getKeySequenceEditStyle`/`getSettingsCheckBoxStyle`/`getSettingsComboBoxStyle`/`getGroupBoxStyle`/`getMenuStyle`/`getMessageBoxStyle`/`getOcrResultTextStyle`/`getColorButtonStyle`/`getComboBoxStyle` 以 `themeMode()==ThemeMode::Dark` 分支填值（派生色不进颜色表，避免表膨胀）。
+- `getPathEditStyle`/`getKeySequenceEditStyle`/`getSettingsCheckBoxStyle`/`getSettingsComboBoxStyle`/`getGroupBoxStyle`/`getMenuStyle`/`getMessageBoxStyle`/`getColorButtonStyle`/`getComboBoxStyle` 以 `themeMode()==ThemeMode::Dark` 分支填值（派生色不进颜色表，避免表膨胀）。
 - `StyleManager::loadSvgIcon` 带 `tint` 重载（`CompositionMode_SourceIn` 染色），`toolbarIconTint()` 深色返回 `#f2f2f2`、浅色返回无效色（不染色）；工具栏/控制栏图标经 `applyButtonStyle` 统一染色。
 - QSS `image:` 引用的 spinner SVG 无法动态染色：深色分支改用白色版 `spinner-up-dark.svg`/`spinner-down-dark.svg`（注册进 resources.qrc）。
 
