@@ -9,6 +9,8 @@
 #include <QVBoxLayout>
 #include <QHBoxLayout>
 #include <QMouseEvent>
+#include <QPixmap>
+#include <QStringList>
 
 #include "OcrEngine.h"
 #include "../translate/TranslateEngine.h"
@@ -25,12 +27,27 @@ class OcrResultDialog : public QWidget {
 
 public:
     /**
+     * @brief 翻译上下文：提供后点"翻译"改走专用翻译结果窗口
+     *
+     * 与截图翻译同款（TranslateOverlayWindow）：左侧原图 + 右侧译文，
+     * 而不是在识别结果框内原地替换文本。各 OCR 入口按需提供。
+     * @author chiangyang
+     */
+    struct TranslateContext {
+        QPixmap pixmap;      ///< 截图原图（翻译结果窗左侧原图）
+        QStringList texts;   ///< 原文分段（与识别行一一对应）
+        QPoint overlayPos;   ///< 结果窗口定位点（全局坐标）
+    };
+
+    /**
      * @brief 构造函数
      * @param result OCR 识别结果
      * @param parent 父窗口
+     * @param translateCtx 翻译上下文（可空；提供后翻译走专用结果窗口）
      * @author chiangyang
      */
-    explicit OcrResultDialog(const OcrEngine::OcrResult &result, QWidget *parent = nullptr);
+    explicit OcrResultDialog(const OcrEngine::OcrResult &result, QWidget *parent = nullptr,
+                             const TranslateContext *translateCtx = nullptr);
 
     /**
      * @brief 更新界面语言
@@ -194,6 +211,12 @@ private:
     QString m_translatedText;    ///< 翻译后的文本
     ViewMode m_viewMode = ViewMode::Original; ///< 当前视图模式
     bool m_translating = false;  ///< 是否正在翻译中
+
+    // 翻译结果窗口上下文（提供后翻译走 TranslateOverlayWindow 专用结果窗）
+    bool m_hasTranslateContext = false; ///< 是否具备翻译上下文
+    QPixmap m_translatePixmap;          ///< 截图原图
+    QStringList m_translateTexts;       ///< 原文分段
+    QPoint m_translateOverlayPos;       ///< 结果窗口定位点（全局坐标）
 
     // 拖动相关
     bool m_isDragging = false;   ///< 是否正在拖动窗口

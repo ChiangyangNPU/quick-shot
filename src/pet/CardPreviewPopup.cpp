@@ -210,8 +210,13 @@ void CardPreviewPopup::contextMenuEvent(QContextMenuEvent *event) {
                  .arg(windowSize.width()).arg(windowSize.height()));
     } else if (chosen == ocrAction) {
         OcrAsync::run(host, image.toImage(), QRect(),
-                      [host, centerGlobal](const OcrEngine::OcrResult &result) {
-            auto *dialog = new OcrResultDialog(result);
+                      [host, centerGlobal, image](const OcrEngine::OcrResult &result) {
+            // 提供翻译上下文：结果框内点"翻译"走专用翻译结果窗口
+            OcrResultDialog::TranslateContext ctx;
+            ctx.pixmap = image;
+            ctx.texts = result.texts;
+            ctx.overlayPos = centerGlobal - QPoint(image.width() / 2, image.height() / 2);
+            auto *dialog = new OcrResultDialog(result, nullptr, &ctx);
             dialog->adjustSize();
             if (QScreen *s = QGuiApplication::screenAt(centerGlobal)) {
                 dialog->move(s->availableGeometry().center() - dialog->rect().center());

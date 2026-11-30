@@ -12,6 +12,7 @@
 #include <QComboBox>
 #include <QPointer>
 #include "MessageBox.h"
+#include "../widgets/TranslateOverlayWindow.h"
 #include <QCheckBox>
 #include <QVBoxLayout>
 #include <QHBoxLayout>
@@ -49,9 +50,18 @@ static void raiseWindowAboveMenuBar(WId wid) {
  * @param parent 父窗口
  * @author chiangyang
  */
-OcrResultDialog::OcrResultDialog(const OcrEngine::OcrResult &result, QWidget *parent)
+OcrResultDialog::OcrResultDialog(const OcrEngine::OcrResult &result, QWidget *parent,
+                                 const TranslateContext *translateCtx)
     : QWidget(parent) {
     LOG_INFO("OcrResultDialog: Creating dialog");
+
+    // 翻译上下文：具备时点"翻译"走专用翻译结果窗口（见 onTranslate）
+    if (translateCtx) {
+        m_hasTranslateContext = true;
+        m_translatePixmap = translateCtx->pixmap;
+        m_translateTexts = translateCtx->texts;
+        m_translateOverlayPos = translateCtx->overlayPos;
+    }
 
     // 文本分行直接信任 OcrDetPostprocess::mergeBoxes 的行级合并结果：
     // result.texts 与行级检测框一一对应（已按 行序→行内X序 排列），
@@ -353,6 +363,31 @@ void OcrResultDialog::mouseReleaseEvent(QMouseEvent *event) {
  */
 void OcrResultDialog::onTranslate() {
     if (m_translating || m_fullText.isEmpty()) {
+        return;
+    }
+
+    // 有翻译上下文时走截图翻译同款的专用结果窗口（TranslateOverlayWindow）：
+    // 左侧原图 + 右侧译文，翻译成功后关闭本识别结果框，不再原地替换文本。
+    if (m_hasTranslateContext) {
+        m_translateButton->setEnabled(false);
+        m_translating = true;
+        QPointer<OcrResultDialog> self(this);
+        TranslateService::checkEnabledAndPrivacyAsync(this, QRect(), [self](bool allowed) {
+            if (!self) {
+                return;
+            }
+            if (!allowed) {
+                self->m_translating = false;
+                self->m_translateButton->setEnabled(true);
+                return;
+            }
+            LOG_INFO("OcrResultDialog: translation requested (overlay window)");
+            // 加载/错误提示居中在文本区；翻译成功显示结果窗后关闭识别结果框
+            TranslateOverlayWindow::translateAndShow(
+                self, self->m_translatePixmap, self->m_translateTexts,
+                self->m_translateOverlayPos, self->m_textEdit->geometry(),
+                [self]() { if (self) self->close(); });
+        });
         return;
     }
 

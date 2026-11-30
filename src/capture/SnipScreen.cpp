@@ -1105,8 +1105,13 @@ void SnipScreen::performOcr(const QPixmap &pixmap) {
     QRect localSel = sel.translated(-m_virtualGeometry.topLeft());
 
     OcrAsync::run(this, pixmap.toImage(), localSel,
-                  [this, sel](const OcrEngine::OcrResult &result) {
-        auto *dialog = new OcrResultDialog(result);
+                  [this, sel, pixmap](const OcrEngine::OcrResult &result) {
+        // 提供翻译上下文：结果框内点"翻译"走专用翻译结果窗口（左侧原图 + 右侧译文）
+        OcrResultDialog::TranslateContext ctx;
+        ctx.pixmap = pixmap;
+        ctx.texts = result.texts;
+        ctx.overlayPos = sel.topLeft();
+        auto *dialog = new OcrResultDialog(result, nullptr, &ctx);
         // 将弹框居中在选区（弹框是独立窗口，使用全局坐标）
         dialog->adjustSize();
         int dx = sel.x() + (sel.width() - dialog->width()) / 2;
