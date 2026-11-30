@@ -17,6 +17,7 @@
 #include <QHBoxLayout>
 #include <QSettings>
 #include <QTimer>
+#include <QShortcut>
 
 #ifdef Q_OS_MACOS
 #include <objc/objc.h>
@@ -73,6 +74,14 @@ OcrResultDialog::OcrResultDialog(const OcrEngine::OcrResult &result, QWidget *pa
     setAttribute(Qt::WA_DeleteOnClose);
     resize(500, 400);
     setMinimumSize(500, 400);
+
+    // Esc 关闭弹窗（与 PinWindow 的常驻 Esc 关闭一致）。
+    // 本窗口是独立的 Qt::Window：弹窗显示后截图覆盖层（Qt::Tool）失活，
+    // 其 Esc 快捷键（WindowShortcut 上下文）不再生效，故须在弹窗自身注册，
+    // 否则 Esc 无法关闭识别结果框。子控件（文本框/下拉框/按钮）内按下同样生效。
+    QShortcut *escShortcut = new QShortcut(QKeySequence(Qt::Key_Escape), this);
+    escShortcut->setContext(Qt::WindowShortcut);
+    connect(escShortcut, &QShortcut::activated, this, &QWidget::close);
 
     LOG_INFO(QString("OcrResultDialog: Displaying %1 text regions").arg(result.texts.size()));
 }
@@ -209,6 +218,8 @@ Qt::CursorShape OcrResultDialog::cursorForEdge(ResizeEdge edge) const {
  */
 void OcrResultDialog::showEvent(QShowEvent *event) {
     QWidget::showEvent(event);
+    // 确保弹窗持有键盘焦点：Esc 关闭走 WindowShortcut 上下文，需本窗口为活动窗口
+    activateWindow();
 #ifdef Q_OS_MACOS
     // 截图遮罩使用 NSPopUpMenuWindowLevel(101)，普通置顶弹窗会被盖住，
     // 这里把弹窗提升到同一级别，确保显示在最上层
