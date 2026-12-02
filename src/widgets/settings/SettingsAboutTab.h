@@ -6,6 +6,7 @@
 #include <QProgressBar>
 #include <QPushButton>
 #include <QLabel>
+#include <QTextBrowser>
 #include <QStringList>
 #include "../ElidedLabel.h"
 #include "../../update/UpdateManager.h"
@@ -62,6 +63,16 @@ private:
     void renderUpdateStatusText();
     void setupUi();
     void updateDownloadLinkText();
+    void updateReleaseNotesStyle();
+
+    /**
+     * @brief 显示更新说明（Release Notes 的 Markdown 渲染）
+     *
+     * 空内容时隐藏视图；按内容高度自适应，超过上限时滚动查看。
+     * @param markdown 更新说明 Markdown 文本
+     * @author chiangyang
+     */
+    void showReleaseNotes(const QString &markdown);
 
     // 应用信息
     QLabel *appNameLabel;           ///< 应用名称标签
@@ -78,6 +89,7 @@ private:
     UpdateManager *m_updateManager; ///< 更新管理器
     QPushButton *btnCheckUpdate;    ///< 检查更新按钮
     ElidedLabel *lblUpdateStatus;   ///< 更新状态标签
+    QTextBrowser *m_releaseNotesView; ///< 更新说明视图（Markdown 渲染）
     QProgressBar *m_updateProgressBar; ///< 更新进度条
     QPushButton *btnDownloadUpdate; ///< 下载更新按钮
     QPushButton *btnInstallUpdate;  ///< 安装更新按钮

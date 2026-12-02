@@ -445,7 +445,7 @@
   "update.check": "アップデートを確認",
   "update.checking": "アップデートを確認中...",
   "update.checkFailed": "アップデートの確認に失敗しました。しばらくしてから再試行してください",
-  "update.found": "新しいバージョン v%1 が見つかりました\n%2",
+  "update.found": "新しいバージョン v%1 が見つかりました",
   "update.upToDate": "すでに最新バージョン v%1 です",
   "update.download": "アップデートをダウンロード",
   "update.downloading": "アップデートをダウンロード中...",

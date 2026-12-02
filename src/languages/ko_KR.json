@@ -445,7 +445,7 @@
   "update.check": "업데이트 확인",
   "update.checking": "업데이트 확인 중...",
   "update.checkFailed": "업데이트 확인에 실패했습니다. 나중에 다시 시도해 주세요",
-  "update.found": "새 버전 v%1을(를) 발견했습니다\n%2",
+  "update.found": "새 버전 v%1을(를) 발견했습니다",
   "update.upToDate": "현재 최신 버전 v%1입니다",
   "update.download": "업데이트 다운로드",
   "update.downloading": "업데이트 다운로드 중...",

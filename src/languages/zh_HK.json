@@ -445,7 +445,7 @@
   "update.check": "檢查更新",
   "update.checking": "正在檢查更新...",
   "update.checkFailed": "檢查更新失敗，請稍後重試",
-  "update.found": "發現新版本 v%1\n%2",
+  "update.found": "發現新版本 v%1",
   "update.upToDate": "當前已是最新版本 v%1",
   "update.download": "下載更新",
   "update.downloading": "正在下載更新...",

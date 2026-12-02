@@ -445,7 +445,7 @@
   "update.check": "Check for Updates",
   "update.checking": "Checking for updates...",
   "update.checkFailed": "Check update failed, please try again later",
-  "update.found": "New version v%1 found\n%2",
+  "update.found": "New version v%1 found",
   "update.upToDate": "Already up to date v%1",
   "update.download": "Download Update",
   "update.downloading": "Downloading update...",

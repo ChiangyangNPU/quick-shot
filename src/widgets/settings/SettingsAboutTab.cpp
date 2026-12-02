@@ -10,6 +10,7 @@
 #include <QStandardPaths>
 #include <QUrl>
 #include <QVBoxLayout>
+#include <QtMath>
 
 #ifndef Q_OS_WIN
 /**
@@ -100,6 +101,14 @@ void SettingsAboutTab::setupUi() {
     lblUpdateStatus->setWordWrap(false);
     lblUpdateStatus->setAlignment(Qt::AlignCenter);
     updateLayout->addWidget(lblUpdateStatus);
+
+    // 更新说明：直接渲染 Release Notes 的 Markdown（标题/列表/链接等），
+    // 内容较长时在框内滚动查看
+    m_releaseNotesView = new QTextBrowser(this);
+    m_releaseNotesView->setOpenExternalLinks(true);
+    updateReleaseNotesStyle();
+    m_releaseNotesView->hide();
+    updateLayout->addWidget(m_releaseNotesView);
 
     btnCheckUpdate = new QPushButton(this);
     btnCheckUpdate->setObjectName("primaryButton");
@@ -215,6 +224,50 @@ void SettingsAboutTab::updateDownloadLinkText() {
         .arg(githubReleases, giteeReleases));
 }
 
+/**
+ * @brief 显示更新说明（Release Notes 的 Markdown 渲染）
+ * @param markdown 更新说明 Markdown 文本
+ * @author chiangyang
+ */
+void SettingsAboutTab::showReleaseNotes(const QString &markdown) {
+    if (!m_releaseNotesView) {
+        return;
+    }
+    if (markdown.trimmed().isEmpty()) {
+        m_releaseNotesView->clear();
+        m_releaseNotesView->hide();
+        emit contentHeightChanged();
+        return;
+    }
+
+    m_releaseNotesView->setMarkdown(markdown);
+    // 按内容高度自适应，超出上限时在框内滚动查看
+    m_releaseNotesView->document()->setTextWidth(qMax(200, m_releaseNotesView->width() - 16));
+    const int contentHeight = qCeil(m_releaseNotesView->document()->size().height());
+    m_releaseNotesView->setFixedHeight(qBound(80, contentHeight + 14, 190));
+    m_releaseNotesView->show();
+    emit contentHeightChanged();
+}
+
+/**
+ * @brief 按当前主题更新更新说明视图的文字与边框颜色
+ *
+ * QTextBrowser 不在 app.qss 的 QLabel 规则覆盖范围内，深色主题下需显式
+ * 指定文字色，否则默认黑字在深色背景上不可读。
+ * @author chiangyang
+ */
+void SettingsAboutTab::updateReleaseNotesStyle() {
+    if (!m_releaseNotesView) {
+        return;
+    }
+    const bool dark = (StyleManager::themeMode() == StyleManager::ThemeMode::Dark);
+    m_releaseNotesView->setStyleSheet(QStringLiteral(
+        "QTextBrowser { background: transparent; border: 1px solid %1;"
+        " border-radius: 4px; padding: 4px; color: %2; }")
+        .arg(dark ? QStringLiteral("rgba(255, 255, 255, 55)") : QStringLiteral("#E0E0E0"),
+             dark ? QStringLiteral("#f2f2f2") : QStringLiteral("#000")));
+}
+
 void SettingsAboutTab::refreshStyles() {
     if (m_updateGroup) {
         m_updateGroup->setStyleSheet(StyleManager::getGroupBoxStyle());
@@ -226,6 +279,7 @@ void SettingsAboutTab::refreshStyles() {
     if (btnCancelUpdate) btnCancelUpdate->setStyleSheet(btnStyle);
     if (btnInstallUpdate) btnInstallUpdate->setStyleSheet(btnStyle);
     if (m_updateProgressBar) m_updateProgressBar->setStyleSheet(StyleManager::getProgressBarStyle());
+    updateReleaseNotesStyle();
 }
 
 // ============================================================
@@ -295,9 +349,11 @@ void SettingsAboutTab::onUpdateCheckFinished(bool success,
     Q_UNUSED(error);
 
     if (success) {
-        setUpdateStatusText("update.found", "New version v%1 found\n%2", {info.version, info.releaseNotes});
+        setUpdateStatusText("update.found", "New version v%1 found", {info.version});
+        showReleaseNotes(info.releaseNotes);
         btnDownloadUpdate->show();
     } else {
+        showReleaseNotes(QString());
         if (!info.version.isEmpty()) {
             setUpdateStatusText("update.upToDate", "Already up to date v%1", {info.version});
         } else {
@@ -402,6 +458,10 @@ void SettingsAboutTab::resetUpdateUI() {
     }
     if (lblUpdateStatus) {
         lblUpdateStatus->clear();
+    }
+    if (m_releaseNotesView) {
+        m_releaseNotesView->clear();
+        m_releaseNotesView->hide();
     }
     if (lblUpdateChannel) {
         lblUpdateChannel->clear();
