@@ -398,6 +398,63 @@ void SnipScreen::startRecording() {
 }
 
 /**
+ * @brief 显示长截图首次使用引导
+ *
+ * 提示居中于当前选区，说明方向切换、滚轮开始与灵敏度调节；
+ * 点击提示后记录已展示并启动会话，之后不再出现。
+ * @param orientation 待启动的滚动方向（0=垂直滚动，1=水平滚动）
+ * @author chiangyang
+ */
+void SnipScreen::showScrollCaptureHint(int orientation) {
+    if (m_scrollHintLabel) {
+        return;
+    }
+    m_scrollHintOrientation = orientation;
+
+    // 提示挂在全屏 Selector 之上：作为 SnipScreen 子控件会被 Selector 遮挡导致
+    // 点击无效，独立顶层窗口又会被全屏截图遮罩压住；挂在 Selector 下并 raise
+    // 才能稳定显示并接收点击
+    QLabel *hint = new QLabel(TranslationManager::instance()->get(
+        "capture.scrollHint",
+        "Long screenshot guide:\n"
+        "V / H — switch vertical / horizontal scrolling\n"
+        "Mouse wheel inside the selection — start stitching\n"
+        "Sensitivity button — Loose / Standard / Strict\n"
+        "After this hint disappears, the long screenshot bar appears automatically — you can start capturing"), m_selector);
+    hint->setWordWrap(true);
+    hint->setAlignment(Qt::AlignCenter);
+    hint->setStyleSheet(StyleManager::getPinHintLabelStyle());
+
+    // 限制宽度使提示不超出选区，同时保证最窄情况下仍可读
+    const QRect selection = m_selector->selected();
+    hint->setMaximumWidth(qMax(240, selection.width() - 40));
+    hint->adjustSize();
+
+    // 居中于截图选区（Selector 覆盖整个窗口，选区坐标与窗口一致）
+    hint->move(selection.x() + (selection.width() - hint->width()) / 2,
+               selection.y() + (selection.height() - hint->height()) / 2);
+
+    // QLabel 默认忽略鼠标事件，装过滤器拦截点击，避免穿透到下层选区
+    hint->installEventFilter(this);
+    hint->raise();
+    hint->show();
+    m_scrollHintLabel = hint;
+
+    // 与贴图提示一致：数秒后自动收起并直接进入长截图，点击提示可提前开始
+    QTimer::singleShot(3000, this, [this]() {
+        if (!m_scrollHintLabel) {
+            return;  // 已点击开始或已随截图退出清理
+        }
+        QLabel *hint = m_scrollHintLabel;
+        m_scrollHintLabel = nullptr;
+        hint->hide();
+        hint->deleteLater();
+        m_scrollHintShownThisRun = true;
+        startScrollCapture(m_scrollHintOrientation);
+    });
+}
+
+/**
  * @brief 开始滚动截图（长截图）
  * @param orientation 0=垂直滚动，1=水平滚动
  * @author chiangyang
@@ -414,6 +471,12 @@ void SnipScreen::startScrollCapture(int orientation) {
         return;
     }
     if (m_scrollSession->isActive()) {
+        return;
+    }
+
+    // 本次运行的首次长截图：先在选区中央展示操作引导，点击后再进入会话
+    if (!m_scrollHintShownThisRun) {
+        showScrollCaptureHint(orientation);
         return;
     }
 
@@ -574,6 +637,13 @@ void SnipScreen::exit() {
     // 滚动截图会话强制收尾（完成/取消路径已清理，此处覆盖直接退出等其他路径）
     if (m_scrollSession) {
         m_scrollSession->shutdown();
+    }
+
+    // 长截图首次引导提示（未点击就退出时清理，避免残留）
+    if (m_scrollHintLabel) {
+        m_scrollHintLabel->hide();
+        m_scrollHintLabel->deleteLater();
+        m_scrollHintLabel = nullptr;
     }
 
     // macOS：辅助窗口已随截图开始隐藏，此处兜底（长截图会话中途从托盘
@@ -1315,6 +1385,21 @@ void SnipScreen::paintEvent(QPaintEvent *) {
  * @author chiangyang
  */
 bool SnipScreen::eventFilter(QObject *watched, QEvent *event) {
+    // 长截图首次引导：点击提示即关闭并进入会话，同时记住不再提示
+    if (m_scrollHintLabel && watched == m_scrollHintLabel) {
+        if (event->type() == QEvent::MouseButtonPress) {
+            QLabel *hint = m_scrollHintLabel;
+            m_scrollHintLabel = nullptr;
+            hint->hide();
+            hint->deleteLater();
+            // 仅在本次运行内记住：软件重启后再次长截图仍会展示一次引导
+            m_scrollHintShownThisRun = true;
+            startScrollCapture(m_scrollHintOrientation);
+            return true;
+        }
+        return QWidget::eventFilter(watched, event);
+    }
+
     // 只拦截 Selector 的鼠标事件
     if (watched != m_selector) {
         return QWidget::eventFilter(watched, event);

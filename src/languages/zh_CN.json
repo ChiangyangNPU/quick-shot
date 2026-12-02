@@ -495,5 +495,6 @@
   "scroll.hinttip.cancel": "取消截图（Esc）",
   "colorPicker.hint.esc.picker": "Esc 退出",
   "colorPicker.hint.esc.selection": "Esc 取消截图",
-  "about.download": "下载：%1 | %2"
+  "about.download": "下载：%1 | %2",
+  "capture.scrollHint": "长截图操作说明：\nV / H — 切换垂直 / 水平滚动方向\n在选区内滚动鼠标滚轮 — 开始拼接\n灵敏度按钮 — 宽松 / 标准 / 严格\n提示消失后，长截图导航栏会自动出现，即可开始长截图"
 }

@@ -495,5 +495,6 @@
   "scroll.hinttip.cancel": "キャンセル（Esc）",
   "colorPicker.hint.esc.picker": "Esc: 終了",
   "colorPicker.hint.esc.selection": "Esc: キャンセル",
-  "about.download": "ダウンロード：%1 | %2"
+  "about.download": "ダウンロード：%1 | %2",
+  "capture.scrollHint": "長いスクリーンショットの操作説明：\nV / H — 垂直 / 水平スクロールを切り替え\n選択範囲内でマウスホイール — 結合を開始\n感度ボタン — 緩い / 標準 / 厳密\nこのヒントが消えると長いスクリーンショットのツールバーが自動的に表示され、撮影を開始できます"
 }

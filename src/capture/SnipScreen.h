@@ -19,6 +19,7 @@ class SettingsWindow;
 class AnnotationShortcutController;
 class ScrollCaptureSession;
 class ColorPickerOverlay;
+class QLabel;
 
 /**
  * @brief 截图主界面
@@ -115,6 +116,16 @@ public slots:
      * @author chiangyang
      */
     void startScrollCapture(int orientation);
+
+    /**
+     * @brief 显示长截图首次使用引导
+     *
+     * 提示居中于当前选区，说明方向切换、滚动开始与灵敏度调节；
+     * 点击提示后记录已展示并启动会话，此后不再出现。
+     * @param orientation 待启动的滚动方向（0=垂直滚动，1=水平滚动）
+     * @author chiangyang
+     */
+    void showScrollCaptureHint(int orientation);
 
     /**
      * @brief 启动独立屏幕取色器（全局热键/托盘触发，默认 Alt+C）
@@ -626,6 +637,9 @@ private:
     ScreenshotToolBar *m_toolbar = nullptr;   ///< 截图工具栏
     RecordingSession *m_recordingSession = nullptr;   ///< 录屏编排协调器（工具栏/控制栏/录制器/遮罩/overlay）
     ScrollCaptureSession *m_scrollSession = nullptr;  ///< 滚动截图会话（抓帧/拼接/提示条）
+    QLabel *m_scrollHintLabel = nullptr;              ///< 长截图首次引导提示（点击后不再显示）
+    int m_scrollHintOrientation = 0;                  ///< 引导提示期间待启动的滚动方向
+    bool m_scrollHintShownThisRun = false;            ///< 本次运行是否已展示过长截图引导
 
     // ---------- 标注交互处理器（提取公共逻辑，通过 Host 回调注入差异）----------
     std::unique_ptr<AnnotationInteractionHandler> m_annotationHandler;

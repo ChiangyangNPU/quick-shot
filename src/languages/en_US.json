@@ -495,5 +495,6 @@
   "scroll.hinttip.cancel": "Cancel (Esc)",
   "colorPicker.hint.esc.picker": "Esc: exit",
   "colorPicker.hint.esc.selection": "Esc: cancel",
-  "about.download": "Download: %1 | %2"
+  "about.download": "Download: %1 | %2",
+  "capture.scrollHint": "Long screenshot guide:\nV / H — switch vertical / horizontal scrolling\nMouse wheel inside the selection — start stitching\nSensitivity button — Loose / Standard / Strict\nAfter this hint disappears, the long screenshot bar appears automatically — you can start capturing"
 }
