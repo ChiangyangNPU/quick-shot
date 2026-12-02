@@ -494,5 +494,6 @@
   "scroll.hinttip.finish": "합치기 완료（Enter）",
   "scroll.hinttip.cancel": "취소（Esc）",
   "colorPicker.hint.esc.picker": "Esc: 종료",
-  "colorPicker.hint.esc.selection": "Esc: 취소"
+  "colorPicker.hint.esc.selection": "Esc: 취소",
+  "about.download": "다운로드: %1 | %2"
 }

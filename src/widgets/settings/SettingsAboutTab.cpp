@@ -73,6 +73,11 @@ void SettingsAboutTab::setupUi() {
     emailLabel = new QLabel("Email: <a href='mailto:chiangyangnpu@163.com'>chiangyangnpu@163.com</a>", this);
     emailLabel->setOpenExternalLinks(true);
 
+    // 下载入口：指向双端 Release 页面，供用户直接获取对应平台安装包附件
+    downloadLabel = new QLabel(this);
+    downloadLabel->setOpenExternalLinks(true);
+    updateDownloadLinkText();
+
     mainLayout->addLayout(topLayout);
     mainLayout->addSpacing(20);
     mainLayout->addWidget(githubLabel);
@@ -80,6 +85,8 @@ void SettingsAboutTab::setupUi() {
     mainLayout->addWidget(giteeLabel);
     mainLayout->addSpacing(5);
     mainLayout->addWidget(emailLabel);
+    mainLayout->addSpacing(5);
+    mainLayout->addWidget(downloadLabel);
     mainLayout->addSpacing(15);
 
     // Update Group
@@ -188,6 +195,24 @@ void SettingsAboutTab::retranslateUi() {
     }
     // 更新状态文字（检查中/失败/下载完成等）按当前缓存键重新渲染
     renderUpdateStatusText();
+    updateDownloadLinkText();
+}
+
+/**
+ * @brief 更新下载入口链接文本
+ *
+ * 链接地址固定，仅文案部分随当前语言重建；语言切换时由 retranslateUi 调用。
+ * @author chiangyang
+ */
+void SettingsAboutTab::updateDownloadLinkText() {
+    if (!downloadLabel) return;
+    const QString githubReleases = QStringLiteral(
+        "<a href='https://github.com/ChiangyangNPU/quick-shot/releases/latest'>GitHub Releases</a>");
+    const QString giteeReleases = QStringLiteral(
+        "<a href='https://gitee.com/ChiangyangNPU/quick-shot/releases'>Gitee Releases</a>");
+    downloadLabel->setText(TranslationManager::instance()
+        ->get("about.download", "Download: %1 | %2")
+        .arg(githubReleases, giteeReleases));
 }
 
 void SettingsAboutTab::refreshStyles() {

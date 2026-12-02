@@ -61,6 +61,7 @@ private:
     void setUpdateStatusText(const QString &key, const QString &fallback, const QStringList &args = QStringList());
     void renderUpdateStatusText();
     void setupUi();
+    void updateDownloadLinkText();
 
     // 应用信息
     QLabel *appNameLabel;           ///< 应用名称标签
@@ -70,6 +71,7 @@ private:
     QLabel *githubLabel;            ///< GitHub仓库链接标签
     QLabel *giteeLabel;             ///< Gitee仓库链接标签
     QLabel *emailLabel;             ///< 联系邮箱标签
+    QLabel *downloadLabel;          ///< 下载入口标签（文案随语言切换重建）
 
     // 更新
     QGroupBox *m_updateGroup;       ///< 更新分组

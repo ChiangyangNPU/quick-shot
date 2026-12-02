@@ -494,5 +494,6 @@
   "scroll.hinttip.finish": "合成を完了（Enter）",
   "scroll.hinttip.cancel": "キャンセル（Esc）",
   "colorPicker.hint.esc.picker": "Esc: 終了",
-  "colorPicker.hint.esc.selection": "Esc: キャンセル"
+  "colorPicker.hint.esc.selection": "Esc: キャンセル",
+  "about.download": "ダウンロード：%1 | %2"
 }

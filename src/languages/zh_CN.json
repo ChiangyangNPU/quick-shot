@@ -494,5 +494,6 @@
   "scroll.hinttip.finish": "完成拼接（Enter）",
   "scroll.hinttip.cancel": "取消截图（Esc）",
   "colorPicker.hint.esc.picker": "Esc 退出",
-  "colorPicker.hint.esc.selection": "Esc 取消截图"
+  "colorPicker.hint.esc.selection": "Esc 取消截图",
+  "about.download": "下载：%1 | %2"
 }

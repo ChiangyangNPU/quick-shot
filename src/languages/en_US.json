@@ -494,5 +494,6 @@
   "scroll.hinttip.finish": "Finish stitching (Enter)",
   "scroll.hinttip.cancel": "Cancel (Esc)",
   "colorPicker.hint.esc.picker": "Esc: exit",
-  "colorPicker.hint.esc.selection": "Esc: cancel"
+  "colorPicker.hint.esc.selection": "Esc: cancel",
+  "about.download": "Download: %1 | %2"
 }
