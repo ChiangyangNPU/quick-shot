@@ -199,10 +199,14 @@ void MessageBox::applyProjectStyle() {
 void MessageBox::showEvent(QShowEvent *event) {
     QMessageBox::showEvent(event);
     if (m_centerRect.isValid()) {
-        // 延迟到布局完成后再定位，确保弹窗尺寸已确定
-        QTimer::singleShot(0, this, [this]() {
+        const auto applyCenter = [this]() {
             move(m_centerRect.x() + (m_centerRect.width() - width()) / 2,
                  m_centerRect.y() + (m_centerRect.height() - height()) / 2);
-        });
+        };
+        // showEvent 时顶层窗口已完成尺寸计算，同步定位让首帧就落在目标位置；
+        // 若仍延迟到下一轮事件循环，macOS 会先把窗口画在默认的屏幕中央再跳过去
+        applyCenter();
+        // 兜底：文本换行等导致尺寸在首次绘制后仍有变化时再校正一次
+        QTimer::singleShot(0, this, applyCenter);
     }
 }
