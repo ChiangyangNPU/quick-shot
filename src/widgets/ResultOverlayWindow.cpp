@@ -436,9 +436,10 @@ ResultOverlayWindow::ResultOverlayWindow(const QPixmap &pixmap,
     closeButton->setFixedSize(28, 28);
     closeButton->setCursor(Qt::PointingHandCursor);
     closeButton->setToolTip(tm->get("cancel", "Cancel"));
-    closeButton->setStyleSheet(
+    closeButton->setStyleSheet(QString(
         "QToolButton{background:transparent;border:none;border-radius:4px;}"
-        "QToolButton:hover{background:rgba(235, 87, 87, 0.16);}");
+        "QToolButton:hover{background:%1;}")
+        .arg(StyleManager::getCloseButtonHoverColor().name()));
     connect(closeButton, &QToolButton::clicked, this, &QWidget::close);
     titleLayout->addWidget(closeButton, 0, Qt::AlignVCenter);
 
