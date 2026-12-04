@@ -7,6 +7,7 @@
 #include <QColor>
 #include <QPoint>
 #include <QRect>
+#include <QSet>
 #include <functional>
 
 class QLabel;
@@ -50,6 +51,18 @@ public:
                                     const QStringList &texts,
                                     const QStringList &translatedTexts,
                                     QWidget *parent = nullptr);
+
+    /**
+     * @brief 析构函数：从存活实例注册表移除当前窗口
+     * @author chiangyang
+     */
+    ~ResultOverlayWindow() override;
+
+    /**
+     * @brief 主题切换时刷新所有存活结果窗口
+     * @author chiangyang
+     */
+    static void refreshAllTheme();
 
     /**
      * @brief 一站式批量翻译并显示翻译结果窗口
@@ -178,6 +191,12 @@ private:
     QRect resizedGeometry(const QPoint &globalPos) const;
 
     /**
+     * @brief 按当前主题刷新窗口、文本、图标与操作按钮样式
+     * @author chiangyang
+     */
+    void refreshTheme();
+
+    /**
      * @brief 按当前有无译文/原图刷新标题、按钮与菜单可用状态
      * @author chiangyang
      */
@@ -239,9 +258,15 @@ private:
     bool m_retranslating = false;              ///< 是否正在按新语言重新翻译
 
     QLabel *m_titleLabel = nullptr;            ///< 标题文本
+    QWidget *m_titleBar = nullptr;             ///< 标题栏
+    QToolButton *m_closeButton = nullptr;      ///< 关闭按钮
+    QWidget *m_splitter = nullptr;             ///< 原图与文本分栏
+    QWidget *m_separator = nullptr;            ///< 文本区与操作栏分隔线
     QToolButton *m_translateButton = nullptr;  ///< 翻译按钮（无译文时显示）
     QToolButton *m_saveButton = nullptr;       ///< 另存为图片按钮（有原图时显示）
     QWidget *m_actionBar = nullptr;            ///< 底部操作栏
+
+    static QSet<ResultOverlayWindow *> s_instances; ///< 存活结果窗口注册表
 
     // 边缘拖拽调整大小
     bool m_isResizing = false;                 ///< 是否正在调整大小

@@ -16,6 +16,7 @@
 #include "core/StyleManager.h"
 #include "capture/SnipScreen.h"
 #include "widgets/PinWindow.h"
+#include "widgets/ResultOverlayWindow.h"
 #include "widgets/SettingsWindow.h"
 #include "history/HistoryManager.h"
 #include "history/ClipboardMonitor.h"
@@ -222,11 +223,13 @@ int main(int argc, char *argv[]) {
         QObject::connect(settingsWindow, &SettingsWindow::tabWidgetBgColorChanged,
                          historyWindow, &HistoryWindow::updateWindowColors);
 
-        // 主题切换时立即刷新存活窗口：截图/录屏工具栏、贴图窗口、历史记录窗口
+        // 主题切换时立即刷新存活窗口：截图/录屏工具栏、贴图窗口、结果窗口、历史记录窗口
         QObject::connect(settingsWindow, &SettingsWindow::themeChanged,
                          snipScreen, &SnipScreen::refreshTheme);
         QObject::connect(settingsWindow, &SettingsWindow::themeChanged,
                          &PinWindow::refreshAllTheme);
+        QObject::connect(settingsWindow, &SettingsWindow::themeChanged,
+                         &ResultOverlayWindow::refreshAllTheme);
         QObject::connect(settingsWindow, &SettingsWindow::themeChanged,
                          historyWindow, &HistoryWindow::updateWindowColors);
         // 主题/选项卡背景变化时同步刷新宠物右键打开的待办清单窗口

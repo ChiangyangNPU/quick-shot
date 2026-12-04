@@ -32,6 +32,7 @@
 #include <QShortcut>
 #include <QMouseEvent>
 #include <QTextDocument>
+#include <QScrollBar>
 #include <QList>
 #include <memory>
 
@@ -77,35 +78,57 @@ TranslatePalette translatePalette() {
 constexpr int kWindowRadius = 12;
 
 /**
- * @brief 创建底部操作按钮（图标在上、文字在下）
+ * @brief 按当前主题刷新底部操作按钮的图标与文字样式
+ * @param button 目标按钮
  * @param iconPath 图标资源路径
- * @param text 按钮文字
  * @param palette 配色
- * @param parent 父控件
- * @return 创建好的工具按钮
  * @author chiangyang
  */
-QToolButton *createActionButton(const QString &iconPath, const QString &text,
-                                const TranslatePalette &palette, QWidget *parent) {
-    QToolButton *button = new QToolButton(parent);
+void applyActionButtonStyle(QToolButton *button, const QString &iconPath,
+                            const TranslatePalette &palette) {
     const QColor actionTextColor = StyleManager::getToolbarTextColor();
-    button->setText(text);
     button->setIcon(StyleManager::loadSvgIcon(iconPath, QSize(20, 20), actionTextColor));
-    button->setIconSize(QSize(20, 20));
-    button->setToolButtonStyle(Qt::ToolButtonTextUnderIcon);
-    button->setCursor(Qt::PointingHandCursor);
-    button->setFixedHeight(54);
-    button->setMinimumWidth(76);
     button->setStyleSheet(QString(
         "QToolButton{background:transparent;border:none;border-radius:6px;"
         "color:%1;font-size:10pt;padding:4px 6px;}"
         "QToolButton:hover{background:%2;}"
         "QToolButton:pressed{background:%3;}")
         .arg(actionTextColor.name(), palette.actionHover.name(), palette.actionPressed.name()));
+}
+
+/**
+ * @brief 创建底部操作按钮（图标在上、文字在下）
+ * @param iconPath 图标资源路径
+ * @param text 按钮文字
+ * @param parent 父控件
+ * @return 创建好的工具按钮
+ * @author chiangyang
+ */
+QToolButton *createActionButton(const QString &iconPath, const QString &text, QWidget *parent) {
+    QToolButton *button = new QToolButton(parent);
+    button->setProperty("iconPath", iconPath);
+    button->setText(text);
+    button->setIconSize(QSize(20, 20));
+    button->setToolButtonStyle(Qt::ToolButtonTextUnderIcon);
+    button->setCursor(Qt::PointingHandCursor);
+    button->setFixedHeight(54);
+    button->setMinimumWidth(76);
     return button;
 }
 
 } // namespace
+
+QSet<ResultOverlayWindow *> ResultOverlayWindow::s_instances;
+
+/**
+ * @brief 主题切换时刷新所有存活结果窗口
+ * @author chiangyang
+ */
+void ResultOverlayWindow::refreshAllTheme() {
+    for (ResultOverlayWindow *window : s_instances) {
+        window->refreshTheme();
+    }
+}
 
 /**
  * @brief 原图显示控件：等比缩放并居中绘制截图
@@ -125,6 +148,17 @@ public:
                        QWidget *parent = nullptr)
         : QWidget(parent), m_pixmap(pixmap), m_bgColor(bgColor), m_cornerRadius(cornerRadius) {
         setMinimumSize(120, 120);
+    }
+
+    /**
+     * @brief 更新原图区域背景色
+     * @param color 当前主题背景色
+     * @author chiangyang
+     */
+    void setBackgroundColor(const QColor &color) {
+        if (m_bgColor == color) return;
+        m_bgColor = color;
+        update();
     }
 
 protected:
@@ -352,6 +386,7 @@ ResultOverlayWindow::ResultOverlayWindow(const QPixmap &pixmap,
     , m_texts(texts)
     , m_translatedTexts(translatedTexts)
     , m_viewMode(translatedTexts.isEmpty() ? Original : Translation) {
+    s_instances.insert(this);
     LOG_INFO(QString("ResultOverlayWindow created, pixmap: %1x%2, segments: %3")
                  .arg(pixmap.width()).arg(pixmap.height()).arg(texts.size()));
 
@@ -362,10 +397,6 @@ ResultOverlayWindow::ResultOverlayWindow(const QPixmap &pixmap,
     setFocusPolicy(Qt::StrongFocus);
     // 最小尺寸：保证标题栏、文本区和底部按钮都完整可见
     setMinimumSize(360, 240);
-
-    const TranslatePalette palette = translatePalette();
-    m_windowBg = palette.windowBg;
-    m_borderColor = palette.border;
 
     // 初始尺寸：有原图时原图宽度 + 右侧文本栏宽度；纯文本时用固定舒适尺寸
     const int headerHeight = 42;
@@ -391,12 +422,9 @@ ResultOverlayWindow::ResultOverlayWindow(const QPixmap &pixmap,
 
     // ============ 标题栏 ============
     TranslateTitleBar *titleBar = new TranslateTitleBar(this, this);
+    m_titleBar = titleBar;
     titleBar->setObjectName("translateTitleBar");
     titleBar->setFixedHeight(headerHeight);
-    titleBar->setStyleSheet(QString(
-        "QWidget#translateTitleBar{background:%1;border-bottom:1px solid %2;"
-        "border-top-left-radius:%3px;border-top-right-radius:%3px;}")
-        .arg(palette.headerBg.name(), palette.divider.name()).arg(kWindowRadius));
 
     QHBoxLayout *titleLayout = new QHBoxLayout(titleBar);
     titleLayout->setContentsMargins(14, 0, 8, 0);
@@ -407,8 +435,6 @@ ResultOverlayWindow::ResultOverlayWindow(const QPixmap &pixmap,
             ? tm->get("ocr.title", "Text Recognition Result")
             : tm->get("translate.resultTitle", "Translation"), titleBar);
     m_titleLabel = titleLabel;
-    titleLabel->setStyleSheet(QString("background:transparent;color:%1;font-size:12pt;font-weight:600;")
-                                  .arg(palette.titleColor.name()));
     titleLayout->addWidget(titleLabel);
     titleLayout->addStretch();
 
@@ -420,10 +446,6 @@ ResultOverlayWindow::ResultOverlayWindow(const QPixmap &pixmap,
     m_langCombo->setCursor(Qt::PointingHandCursor);
     // 与设置页、历史页等处的下拉框保持一致：统一样式 + 仅高亮选中项
     StyleManager::useHighlightOnlyPopup(m_langCombo);
-    m_langCombo->setStyleSheet(StyleManager::getSettingsComboBoxStyle() + QString(
-        "QComboBox{border:1px solid %1;border-radius:5px;padding:3px 8px;}"
-        "QComboBox:hover{border-color:%2;}")
-        .arg(palette.border.name(), palette.subText.name()));
     for (const TranslateLanguageOption &lang : translateTargetLanguageOptions()) {
         m_langCombo->addItem(QString::fromUtf8(lang.name), QString::fromLatin1(lang.code));
     }
@@ -441,15 +463,11 @@ ResultOverlayWindow::ResultOverlayWindow(const QPixmap &pixmap,
     titleLayout->addWidget(m_langCombo, 0, Qt::AlignVCenter);
 
     QToolButton *closeButton = new QToolButton(titleBar);
-    closeButton->setIcon(StyleManager::loadSvgIcon(":/icons/close.svg", QSize(14, 14), palette.subText));
+    m_closeButton = closeButton;
     closeButton->setIconSize(QSize(14, 14));
     closeButton->setFixedSize(28, 28);
     closeButton->setCursor(Qt::PointingHandCursor);
     closeButton->setToolTip(tm->get("cancel", "Cancel"));
-    closeButton->setStyleSheet(QString(
-        "QToolButton{background:transparent;border:none;border-radius:4px;}"
-        "QToolButton:hover{background:%1;}")
-        .arg(StyleManager::getCloseButtonHoverColor().name()));
     connect(closeButton, &QToolButton::clicked, this, &QWidget::close);
     titleLayout->addWidget(closeButton, 0, Qt::AlignVCenter);
 
@@ -462,11 +480,10 @@ ResultOverlayWindow::ResultOverlayWindow(const QPixmap &pixmap,
         splitter->setObjectName("translateSplitter");
         splitter->setHandleWidth(1);
         splitter->setChildrenCollapsible(false);
-        splitter->setStyleSheet(QString("QSplitter#translateSplitter::handle{background:%1;}")
-                                    .arg(palette.divider.name()));
+        m_splitter = splitter;
         rootLayout->addWidget(splitter, 1);
 
-        m_imageView = new TranslateImageView(pixmap, palette.imageBg, kWindowRadius, splitter);
+        m_imageView = new TranslateImageView(pixmap, QColor(), kWindowRadius, splitter);
         m_imageView->setMinimumWidth(120);
         m_imageView->installEventFilter(this);
     }
@@ -485,22 +502,18 @@ ResultOverlayWindow::ResultOverlayWindow(const QPixmap &pixmap,
     m_textView->setReadOnly(true);
     m_textView->setFrameShape(QFrame::NoFrame);
     m_textView->setTextInteractionFlags(Qt::TextSelectableByMouse | Qt::TextSelectableByKeyboard);
-    m_textView->setStyleSheet(QString("QTextEdit{background:%1;border:none;color:%2;font-size:11pt;}")
-                                  .arg(palette.textBg.name(), palette.textColor.name()));
     m_textView->document()->setDocumentMargin(18);
     m_textView->viewport()->installEventFilter(this);
     textLayout->addWidget(m_textView, 1);
 
     QFrame *separator = new QFrame(textPanel);
+    m_separator = separator;
     separator->setFixedHeight(1);
-    separator->setStyleSheet(QString("background:%1;").arg(palette.divider.name()));
     textLayout->addWidget(separator);
 
     // 底部操作栏：复制全文 / 翻译 / 另存为图片 / 右下角缩放抓手
     m_actionBar = new QWidget(textPanel);
     QWidget *actionBar = m_actionBar;
-    actionBar->setStyleSheet(QString("background:%1;border-bottom-right-radius:%2px;")
-                                 .arg(palette.headerBg.name()).arg(kWindowRadius));
     QHBoxLayout *actionLayout = new QHBoxLayout(actionBar);
     actionLayout->setContentsMargins(12, 6, 6, 6);
     actionLayout->setSpacing(6);
@@ -510,7 +523,7 @@ ResultOverlayWindow::ResultOverlayWindow(const QPixmap &pixmap,
     QToolButton *copyButton = createActionButton(
         ":/icons/copy.svg",
         ocrMode ? tm->get("ocr.copy", "Copy") : tm->get("translate.copyAll", "Copy All"),
-        palette, actionBar);
+        actionBar);
     connect(copyButton, &QToolButton::clicked, this, [this, ocrMode]() {
         // OCR 形态下复制原文，翻译形态下复制译文
         if (ocrMode) copyOriginal(); else copyTranslation();
@@ -519,14 +532,14 @@ ResultOverlayWindow::ResultOverlayWindow(const QPixmap &pixmap,
 
     // 翻译按钮：仅在尚无译文（OCR 结果形态）时显示
     m_translateButton = createActionButton(
-        ":/icons/translate.svg", tm->get("ocr.translate", "Translate"), palette, actionBar);
+        ":/icons/translate.svg", tm->get("ocr.translate", "Translate"), actionBar);
     m_translateButton->setVisible(ocrMode);
     connect(m_translateButton, &QToolButton::clicked, this, &ResultOverlayWindow::requestTranslate);
     actionLayout->addWidget(m_translateButton);
 
     // 另存为图片：仅在具备原图时显示
     m_saveButton = createActionButton(
-        ":/icons/save.svg", tm->get("translate.saveAsImage", "Save as Image"), palette, actionBar);
+        ":/icons/save.svg", tm->get("translate.saveAsImage", "Save as Image"), actionBar);
     m_saveButton->setVisible(!m_pixmap.isNull());
     connect(m_saveButton, &QToolButton::clicked, this, &ResultOverlayWindow::saveAsImage);
     actionLayout->addWidget(m_saveButton);
@@ -548,6 +561,8 @@ ResultOverlayWindow::ResultOverlayWindow(const QPixmap &pixmap,
         rootLayout->addWidget(textPanel, 1);
     }
 
+    // 初次显示与后续主题切换共用同一套样式刷新逻辑
+    refreshTheme();
     // 右侧文本按当前视图模式填充
     updateTextContent();
 
@@ -562,6 +577,85 @@ ResultOverlayWindow::ResultOverlayWindow(const QPixmap &pixmap,
     QShortcut *escShortcut = new QShortcut(QKeySequence(Qt::Key_Escape), this);
     escShortcut->setContext(Qt::WidgetWithChildrenShortcut);
     connect(escShortcut, &QShortcut::activated, this, &QWidget::close);
+}
+
+/**
+ * @brief 析构函数：从存活实例注册表移除当前窗口
+ * @author chiangyang
+ */
+ResultOverlayWindow::~ResultOverlayWindow() {
+    s_instances.remove(this);
+}
+
+/**
+ * @brief 按当前主题刷新窗口、文本、图标与操作按钮样式
+ * @author chiangyang
+ */
+void ResultOverlayWindow::refreshTheme() {
+    const TranslatePalette palette = translatePalette();
+    m_windowBg = palette.windowBg;
+    m_borderColor = palette.border;
+
+    if (m_titleBar) {
+        m_titleBar->setStyleSheet(QString(
+            "QWidget#translateTitleBar{background:%1;border-bottom:1px solid %2;"
+            "border-top-left-radius:%3px;border-top-right-radius:%3px;}")
+            .arg(palette.headerBg.name(), palette.divider.name()).arg(kWindowRadius));
+    }
+    if (m_titleLabel) {
+        m_titleLabel->setStyleSheet(QString(
+            "background:transparent;color:%1;font-size:12pt;font-weight:600;")
+            .arg(palette.titleColor.name()));
+    }
+    if (m_langCombo) {
+        m_langCombo->setStyleSheet(StyleManager::getSettingsComboBoxStyle() + QString(
+            "QComboBox{border:1px solid %1;border-radius:5px;padding:3px 8px;}"
+            "QComboBox:hover{border-color:%2;}")
+            .arg(palette.border.name(), palette.subText.name()));
+    }
+    if (m_closeButton) {
+        m_closeButton->setIcon(StyleManager::loadSvgIcon(
+            ":/icons/close.svg", QSize(14, 14), palette.subText));
+        m_closeButton->setStyleSheet(QString(
+            "QToolButton{background:transparent;border:none;border-radius:4px;}"
+            "QToolButton:hover{background:%1;}")
+            .arg(StyleManager::getCloseButtonHoverColor().name()));
+    }
+    if (m_splitter) {
+        m_splitter->setStyleSheet(QString(
+            "QSplitter#translateSplitter::handle{background:%1;}")
+            .arg(palette.divider.name()));
+    }
+    if (m_imageView) {
+        m_imageView->setBackgroundColor(palette.imageBg);
+    }
+    if (m_textView) {
+        m_textView->setStyleSheet(QString(
+            "QTextEdit{background:%1;border:none;color:%2;font-size:11pt;}")
+            .arg(palette.textBg.name(), palette.textColor.name()));
+    }
+    if (m_separator) {
+        m_separator->setStyleSheet(QString("background:%1;").arg(palette.divider.name()));
+    }
+    if (m_actionBar) {
+        m_actionBar->setStyleSheet(QString(
+            "background:%1;border-bottom-right-radius:%2px;")
+            .arg(palette.headerBg.name()).arg(kWindowRadius));
+        const QList<QToolButton *> actionButtons = m_actionBar->findChildren<QToolButton *>();
+        for (QToolButton *button : actionButtons) {
+            applyActionButtonStyle(button, button->property("iconPath").toString(), palette);
+        }
+    }
+
+    // 对照模式的 HTML 内含文字颜色，需要重建；保留滚动位置且不打断进行中的翻译提示
+    if (m_viewMode == Both && !m_retranslating) {
+        const int horizontalScroll = m_textView->horizontalScrollBar()->value();
+        const int verticalScroll = m_textView->verticalScrollBar()->value();
+        updateTextContent();
+        m_textView->horizontalScrollBar()->setValue(horizontalScroll);
+        m_textView->verticalScrollBar()->setValue(verticalScroll);
+    }
+    update();
 }
 
 /**
