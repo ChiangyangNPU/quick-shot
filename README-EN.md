@@ -289,6 +289,12 @@ The script generates `QuickShot-Release-v{version}.dmg` under `deploy/mac/` (inc
 * [Release Process](docs/release-publish.md): publishing releases to GitHub / Gitee.
 * [Multi-Remote Sync](docs/git-multi-remote.md): managing GitHub / Gitee remotes.
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=ChiangyangNPU/quick-shot&type=Date&theme=dark" />
+  <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/svg?repos=ChiangyangNPU/quick-shot&type=Date" />
+  <img alt="Star History Chart" src="https://api.star-history.com/svg?repos=ChiangyangNPU/quick-shot&type=Date" />
+</picture>
+
 <a id="license"></a>
 
 ## 📄 License

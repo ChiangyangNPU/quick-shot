@@ -289,6 +289,12 @@ QuickShot 提供两种翻译形式，基于 OCR 识别结果将文字翻译为�
 * [发布流程](docs/release-publish.md)：GitHub / Gitee 双端版本发布步骤。
 * [多远程仓库同步](docs/git-multi-remote.md)：GitHub / Gitee 双远程管理。
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=ChiangyangNPU/quick-shot&type=Date&theme=dark" />
+  <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/svg?repos=ChiangyangNPU/quick-shot&type=Date" />
+  <img alt="Star History Chart" src="https://api.star-history.com/svg?repos=ChiangyangNPU/quick-shot&type=Date" />
+</picture>
+
 <a id="license"></a>
 
 ## 📄 许可证
